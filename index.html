@@ -83,6 +83,11 @@ label:has(> input[type=checkbox]){justify-content:flex-start!important;text-alig
 .tile b{display:block;font-size:17px;margin-bottom:3px}
 .tile span{font-size:13px;color:var(--ink-3)}
 .tile .bd{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
+.gal{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 12px}
+.gal figure{margin:0;position:relative;border-radius:10px;overflow:hidden;background:var(--line);aspect-ratio:1/1}
+.gal img{width:100%;height:100%;object-fit:cover;display:block}
+.gal figcaption{position:absolute;left:0;right:0;bottom:0;background:rgba(29,53,102,.82);color:#fff;font-size:10.5px;padding:3px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gal .ld{display:grid;place-items:center;height:100%;font-size:11px;color:var(--ink-3)}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 .chips button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:6px 12px;font-weight:600;font-size:12.5px;color:var(--ink-2);cursor:pointer}
 .chips button[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
@@ -311,7 +316,7 @@ nav.tabs button.cta[aria-selected="true"]{color:var(--red)}
       <div data-k="gas"><div class="f"><label for="rgImpG">Importe $</label><input id="rgImpG" type="number" inputmode="decimal" min="0" step="0.01"></div></div>
       <div data-k="srv gas comb"><div class="row2"><div class="f"><label for="rgProv" id="rgProvL">Proveedor o taller</label><input id="rgProv" list="dlProv" autocomplete="off"></div><div class="f"><label for="rgFac">Factura / ticket</label><input id="rgFac" autocomplete="off"></div></div></div>
       <div data-k="srv gas comb falla"><div class="f"><label for="rgNota">Nota</label><textarea id="rgNota" rows="2"></textarea></div></div>
-      <div data-k="srv falla gas comb"><label class="photo"><input type="file" id="rgFoto" accept="image/*,application/pdf" capture="environment" hidden><span id="rgFotoTxt">Foto o comprobante (opcional)</span></label></div>
+      <div data-k="srv falla gas comb"><label class="photo"><input type="file" id="rgFoto" accept="image/*,application/pdf" multiple hidden><span id="rgFotoTxt">Fotos o comprobante (opcional, puedes elegir varias)</span></label></div>
     </div>
     <button class="btn red block" id="rgSave">Guardar</button>
   </section>
@@ -450,7 +455,7 @@ nav.tabs button.cta[aria-selected="true"]{color:var(--red)}
    Control de Herramienta · Grupo Aztlán
    Base de datos: libro de Excel en OneDrive/SharePoint (Microsoft Graph)
    ========================================================= */
-const APP_VERSION = '2.0.0';
+const APP_VERSION = '2.1.0';
 /* ====== CONFIGURACIÓN DE LA EMPRESA (la llena TI una sola vez) ======
    Si se llenan estos tres datos, el personal solo toca «Entrar con Microsoft 365». */
 const PRESET = {
@@ -646,11 +651,13 @@ const GraphStore = {
     const next = h.map((c,i) => (c in obj) ? obj[c] : vals[i]);
     await this.g(this.wb(`/tables/${encodeURIComponent(name)}/rows/itemAt(index=${row._i})`), {method:'PATCH', body:JSON.stringify({values:[next]})});
   },
-  async upload(blob, fileName, folder='Evidencias herramienta'){
+  async upload(blob, fileName, folder='Evidencias herramienta'){ return (await this.uploadItem(blob, fileName, folder)).u; },
+  async uploadItem(blob, fileName, folder='Evidencias herramienta'){
     const path = `/drives/${CFG.driveId}/items/${CFG.parentId}:/${encodeURIComponent(folder)}/${encodeURIComponent(fileName)}:/content`;
     const it = await this.g(path, {method:'PUT', body:blob, headers:{'Content-Type':blob.type||'image/jpeg'}});
-    return it.webUrl;
-  }
+    return {u:it.webUrl, id:it.id};
+  },
+  async fileBlob(id){ const it = await this.g(`/drives/${CFG.driveId}/items/${id}?select=id,@microsoft.graph.downloadUrl`); return (await fetch(it['@microsoft.graph.downloadUrl'])).blob(); }
 };
 
 function parseValues(name, values){
@@ -673,7 +680,9 @@ const DemoStore = {
   async load(name){ const d=this.data()[name]; return parseValues(name, [d.h, ...d.r]); },
   async add(name, objs){ checkWrite(name); const all=this.data(), d=all[name]; objs.forEach(o=>d.r.push(d.h.map(c=>o[c]??''))); ls.set(this.key, all); },
   async patch(name, row, obj){ checkWrite(name); const all=this.data(), d=all[name]; d.r[row._i] = d.h.map((c,i)=>(c in obj)?obj[c]:d.r[row._i][i]); ls.set(this.key, all); },
-  async upload(blob, fileName){ return '#demo-'+fileName; }
+  async upload(blob, fileName){ return '#demo-'+fileName; },
+  async uploadItem(blob, fileName){ const d = /^image\//.test(blob.type) ? await blobToDataUrl(await shrinkTo(blob, 900, .7)) : ''; return {u:'#demo-'+fileName, id:'', d}; },
+  async fileBlob(){ throw new Error('sin archivo'); }
 };
 let Store = DemoStore;
 
@@ -1318,7 +1327,7 @@ function openUnidad(n){
 }
 function formSheet(title, fields, onSave){
   const sh = document.createElement('div'); sh.className='sheet';
-  sh.innerHTML = `<div class="in"><h3>${title}</h3>${fields.map(f=> f.type==='select' ? `<div class="f"><label for="fs_${f.k}">${f.l}</label><select id="fs_${f.k}">${f.opts.map(o=>`<option ${String(o)===String(f.v??'')?'selected':''}>${esc(o)}</option>`).join('')}</select></div>` : `<div class="f"><label for="fs_${f.k}">${f.l}</label><input id="fs_${f.k}" type="${f.type||'text'}" ${f.ro?'readonly':''} ${f.type==='number'?'inputmode="decimal" step="any" min="0"':''} value="${esc(f.v??'')}" autocomplete="off" ${f.list?`list="${f.list}"`:''}></div>`).join('')}<div class="actions"><button class="btn ghost" data-a="x">Cancelar</button><button class="btn pri" data-a="ok">Guardar</button></div></div>`;
+  sh.innerHTML = `<div class="in"><h3>${title}</h3>${fields.map(f=> f.type==='textarea' ? `<div class="f"><label for="fs_${f.k}">${f.l}</label><textarea id="fs_${f.k}" rows="4">${esc(f.v??'')}</textarea></div>` : f.type==='select' ? `<div class="f"><label for="fs_${f.k}">${f.l}</label><select id="fs_${f.k}">${f.opts.map(o=>`<option ${String(o)===String(f.v??'')?'selected':''}>${esc(o)}</option>`).join('')}</select></div>` : `<div class="f"><label for="fs_${f.k}">${f.l}</label><input id="fs_${f.k}" type="${f.type||'text'}" ${f.ro?'readonly':''} ${f.type==='number'?'inputmode="decimal" step="any" min="0"':''} value="${esc(f.v??'')}" autocomplete="off" ${f.list?`list="${f.list}"`:''}></div>`).join('')}<div class="actions"><button class="btn ghost" data-a="x">Cancelar</button><button class="btn pri" data-a="ok">Guardar</button></div></div>`;
   document.body.appendChild(sh);
   sh.onclick = async e => { const a=e.target.dataset.a; if (e.target===sh || a==='x'){ sh.remove(); return; } if (a!=='ok') return;
     const vals = Object.fromEntries(fields.map(f=>[f.k, sh.querySelector('#fs_'+f.k).value.trim()]));
@@ -1353,9 +1362,9 @@ function editPlan(n, p){
   });
 }
 /* ----- Registro ----- */
-let RG = 'srv', RG_FILE = null;
+let RG = 'srv', RG_FILES = [];
 const RGT = { srv:{t:'Servicio', cap:'veh_reg'}, comb:{t:'Combustible', cap:'veh_comb'}, gas:{t:'Otro gasto', cap:'veh_reg'}, falla:{t:'Reportar falla', cap:'veh_rep'} };
-function rgReset(){ RG_FILE=null; ['#rgLec','#rgCon','#rgProg','#rgFalla','#rgGCon','#rgLts','#rgImpC','#rgMO','#rgRef','#rgImpG','#rgProv','#rgFac','#rgNota','#rgVence'].forEach(id=>$(id).value=''); $('#rgFecha').value=today(); $('#rgFotoTxt').textContent='Foto o comprobante (opcional)'; if (!can(RGT[RG].cap)) RG = Object.keys(RGT).find(k=>can(RGT[k].cap)) || 'falla'; }
+function rgReset(){ RG_FILES=[]; ['#rgLec','#rgCon','#rgProg','#rgFalla','#rgGCon','#rgLts','#rgImpC','#rgMO','#rgRef','#rgImpG','#rgProv','#rgFac','#rgNota','#rgVence'].forEach(id=>$(id).value=''); $('#rgFecha').value=today(); $('#rgFotoTxt').textContent='Fotos o comprobante (opcional, puedes elegir varias)'; if (!can(RGT[RG].cap)) RG = Object.keys(RGT).find(k=>can(RGT[k].cap)) || 'falla'; }
 function rgPaint(){
   if (!can(RGT[RG].cap)) RG = Object.keys(RGT).find(k=>can(RGT[k].cap)) || 'falla';
   $('#rgTipo').innerHTML = Object.entries(RGT).filter(([,x])=>can(x.cap)).map(([k,x])=>`<button type="button" data-k="${k}" aria-pressed="${k===RG}">${x.t}</button>`).join('');
@@ -1372,21 +1381,21 @@ function rgPaint(){
 }
 function rgUniHint(){ const u = unidad($('#rgUni').value); const m = medL(u); $('#rgLecF').hidden = !m; $('#rgLecL').textContent = m==='hrs' ? 'Horómetro (hrs)' : 'Kilometraje'; $('#rgUniHint').textContent = u ? [u.Tipo, u.Marca, u.Placas, m&&num(u.Lectura)?'última lectura '+num(u.Lectura).toLocaleString('es-MX')+' '+m:''].filter(Boolean).join(' · ') : ''; }
 $('#rgUni').onchange = rgUniHint; $('#rgEst').onchange = () => { $('#rgProgF').hidden = !['Programado','Reportado'].includes($('#rgEst').value); }; $('#rgCat').onchange = () => { $('#rgVenceF').hidden = !['Seguro','Verificación','Tenencia y derechos'].includes($('#rgCat').value); };
-$('#rgFoto').onchange = async () => { const f=$('#rgFoto').files[0]; if (!f) return; RG_FILE = /^image\//.test(f.type) ? await shrink(f) : f; RG_FILE.nombre = f.name; $('#rgFotoTxt').textContent = 'Archivo listo: '+f.name; };
+$('#rgFoto').onchange = async () => { const fs=[...$('#rgFoto').files]; if (!fs.length) return; for (const f of fs){ const b = /^image\//.test(f.type) ? await shrink(f) : f; b.nombre = f.name; RG_FILES.push(b); } $('#rgFoto').value=''; $('#rgFotoTxt').textContent = RG_FILES.length+' archivo(s) listo(s) · toca para agregar más'; };
 $('#rgSave').onclick = async () => {
   const u = unidad($('#rgUni').value), fecha = $('#rgFecha').value, lec = num($('#rgLec').value), nota = $('#rgNota').value.trim(), quien = up(USER.name)||USER.email||'demo';
   if (!u){ toast('Elige la unidad.','bad'); return; } if (!fecha){ toast('Indica la fecha.','bad'); return; }
   if (lec && medL(u) && num(u.Lectura) && lec < num(u.Lectura) && $('#rgSave').dataset.ok!=='1'){ $('#rgSave').dataset.ok='1'; toast(`La lectura es menor a la última registrada (${num(u.Lectura).toLocaleString('es-MX')}). Toca Guardar otra vez para confirmar.`,'bad'); return; }
   $('#rgSave').dataset.ok=''; const F = toSerial(fecha), b=$('#rgSave'); b.disabled=true;
   try {
-    let url = '';
-    if (RG_FILE){ const ext = (RG_FILE.nombre||'').split('.').pop() || 'jpg'; url = await Store.upload(RG_FILE, newF(up(u.Unidad).replace(/[^A-Z0-9]+/g,'_'))+'.'+ext, 'Evidencias mantenimiento'); }
+    const subidas = await subirFotos(RG_FILES, u.Unidad, RG==='falla' ? 'Reporte de falla' : RG==='srv' ? 'Evidencia' : 'Comprobante');
+    const url = subidas[0]?.u || '';
     if (RG==='srv' || RG==='falla'){
       const est = RG==='falla' ? 'Reportado' : $('#rgEst').value, con = RG==='falla' ? 'Falla reportada' : $('#rgCon').value.trim();
       if (RG==='srv' && !con){ toast('Escribe el concepto del servicio.','bad'); b.disabled=false; return; }
       if (RG==='falla' && !$('#rgFalla').value.trim()){ toast('Describe la falla.','bad'); b.disabled=false; return; }
       const mo = num($('#rgMO').value), rf = num($('#rgRef').value);
-      const row = {Folio:newF('OS'), Unidad:u.Unidad, Tipo: RG==='falla'?'Correctivo':$('#rgSTipo').value, Concepto:con, Estatus:est, FechaReporte:F, Reporto:quien, FechaProgramada:isoOrNull($('#rgProg').value), FechaInicio: ['En proceso','Esperando refacción','Terminado'].includes(est)?F:'', FechaTermino: est==='Terminado'?F:'', Lectura:lec||'', Proveedor:up($('#rgProv').value), CostoManoObra:mo||'', CostoRefacciones:rf||'', CostoTotal:(mo+rf)||'', Factura:$('#rgFac').value.trim(), Responsable: RG==='srv'?quien:'', Nota: RG==='falla' ? [$('#rgFalla').value.trim(), nota].filter(Boolean).join(' · ') : nota, Evidencia:url};
+      const row = {Folio:newF('OS'), Unidad:u.Unidad, Tipo: RG==='falla'?'Correctivo':$('#rgSTipo').value, Concepto:con, Estatus:est, FechaReporte:F, Reporto:quien, FechaProgramada:isoOrNull($('#rgProg').value), FechaInicio: ['En proceso','Esperando refacción','Terminado'].includes(est)?F:'', FechaTermino: est==='Terminado'?F:'', Lectura:lec||'', Proveedor:up($('#rgProv').value), CostoManoObra:mo||'', CostoRefacciones:rf||'', CostoTotal:(mo+rf)||'', Factura:$('#rgFac').value.trim(), Responsable: RG==='srv'?quien:'', Nota: RG==='falla' ? [$('#rgFalla').value.trim(), nota].filter(Boolean).join(' · ') : nota, Evidencia: metaStr({fotos:subidas, falla: RG==='falla' ? $('#rgFalla').value.trim() : ''})};
       await Store.add(T.vs, [row]);
       if (est==='En proceso' || est==='Esperando refacción') await Store.patch(T.vu, u, {Estado:'En taller'});
     } else {
@@ -1420,21 +1429,27 @@ function openSrv(folio){
   const sh = document.createElement('div'); sh.className='sheet';
   sh.innerHTML = `<div class="in"><h3>${esc(s.Folio)} <span class="pill ${stCls(s.Estatus)}">${esc(s.Estatus)}</span></h3>
     <div class="kv"><b>Unidad</b><span>${esc(s.Unidad)}</span><b>Tipo</b><span>${esc(s.Tipo)}</span><b>Concepto</b><span>${esc(s.Concepto||'—')}</span><b>Reportó</b><span>${esc(s.Reporto||'—')} · ${fmtD(toISO(s.FechaReporte))}</span>${toISO(s.FechaProgramada)?`<b>Programado</b><span>${fmtD(toISO(s.FechaProgramada))}</span>`:''}${toISO(s.FechaInicio)?`<b>Inicio</b><span>${fmtD(toISO(s.FechaInicio))}</span>`:''}${toISO(s.FechaTermino)?`<b>Terminado</b><span>${fmtD(toISO(s.FechaTermino))}</span>`:''}${num(s.Lectura)?`<b>Lectura</b><span>${num(s.Lectura).toLocaleString('es-MX')} ${medL(u)}</span>`:''}<b>Proveedor</b><span>${esc(s.Proveedor||'—')}</span><b>Mano de obra</b><span class="money">${mxn(s.CostoManoObra)}</span><b>Refacciones</b><span class="money">${mxn(s.CostoRefacciones)}</span><b>Total</b><span class="money" style="font-weight:700">${mxn(s.CostoTotal)}</span>${s.Factura?`<b>Factura</b><span>${esc(s.Factura)}</span>`:''}${s.Responsable?`<b>Responsable</b><span>${esc(s.Responsable)}</span>`:''}${s.Nota?`<b>Nota</b><span>${esc(s.Nota)}</span>`:''}</div>
+    ${(()=>{ const me=metaDe(s); return (me.ejecuto||me.apta) ? `<div class="kv" style="margin-top:-4px">${me.ejecuto?`<b>Realizó</b><span>${esc(me.ejecuto)}</span>`:''}${me.apta?`<b>Apta para operar</b><span>${esc(me.apta)}</span>`:''}</div>` : ''; })()}
+    <h3 style="font-size:14px;margin:10px 0 0">Evidencia fotográfica <small style="color:var(--ink-3);font-weight:600">${metaDe(s).fotos.length} foto(s)</small></h3>
+    <div class="gal" id="srvGal">${metaDe(s).fotos.map((f,i)=>`<figure data-i="${i}"><div class="ld">Cargando…</div><figcaption>${esc(f.t||'Foto')} · ${fmtD(f.f)}</figcaption></figure>`).join('') || '<p class="hint" style="grid-column:1/-1;margin:0">Sin fotos. Usa «Agregar fotos» (antes, durante y después del trabajo).</p>'}</div>
     <div class="actions" style="flex-direction:column">
       ${can('veh_reg') ? sig.map(x=>`<button class="btn ${x==='Terminado'?'red':'pri'}" data-st="${x}">${x==='Terminado'?'Marcar como terminado':x==='En proceso'?'Iniciar trabajo (en proceso)':x==='Programado'?'Programar':x==='Esperando refacción'?'Esperando refacción':x==='Reportado'?'Reabrir':x}</button>`).join('') : ''}
       ${can('veh_reg') && s.Estatus!=='Cancelado' ? '<button class="btn" data-a="edit">Editar costos y datos</button>' : ''}
-      ${s.Evidencia && !/^#demo/.test(s.Evidencia) ? '<button class="btn" data-a="ev">Ver evidencia</button>' : ''}
+      <button class="btn red" data-a="bit">Reporte para bitácora (PDF con fotos)</button>
+      ${can('veh_reg') || can('veh_rep') ? '<button class="btn" data-a="fotos">Agregar fotos</button>' : ''}
       <button class="btn" data-a="pdf">Orden de servicio en PDF</button>
       ${can('veh_reg') && ABIERTOS.includes(s.Estatus) ? '<button class="btn" data-a="cancel">Cancelar servicio</button>' : ''}
       <button class="btn ghost" data-a="x">Cerrar</button></div></div>`;
   sh.onclick = async e => { const t=e.target; if (t===sh || t.dataset.a==='x'){ sh.remove(); return; }
-    if (t.dataset.a==='ev') window.open(s.Evidencia,'_blank','noopener');
     if (t.dataset.a==='pdf') pdfOrden(s);
+    if (t.dataset.a==='bit'){ t.disabled=true; const tx=t.textContent; t.textContent='Preparando PDF…'; try { await pdfBitacora(s); } finally { t.disabled=false; t.textContent=tx; } }
+    if (t.dataset.a==='fotos'){ sh.remove(); agregarFotos(s); }
     if (t.dataset.a==='edit'){ sh.remove(); editSrv(s); }
     if (t.dataset.a==='cancel'){ if (t.dataset.arm!=='1'){ t.dataset.arm='1'; t.textContent='¿Seguro? Tocar otra vez'; return; } await cambiaEst(s,'Cancelado'); sh.remove(); }
     if (t.dataset.st){ const st=t.dataset.st; sh.remove(); if (st==='Terminado') editSrv(s, true); else if (st==='Programado') formSheet('Programar servicio', [{k:'FechaProgramada', l:'Fecha programada', type:'date', v:toISO(s.FechaProgramada)||today()}, {k:'Proveedor', l:'Proveedor o taller', v:s.Proveedor, list:'dlProv'}], async v=>{ await cambiaEst(s,'Programado',{FechaProgramada:isoOrNull(v.FechaProgramada), Proveedor:up(v.Proveedor)}); }); else await cambiaEst(s, st); }
   };
   document.body.appendChild(sh);
+  pintarGaleria(sh.querySelector('#srvGal'), metaDe(s).fotos);
 }
 async function cambiaEst(s, st, extra={}){
   const obj = {Estatus:st, ...extra}; if (st==='En proceso' && !toISO(s.FechaInicio)) obj.FechaInicio = toSerial(today());
@@ -1449,13 +1464,116 @@ function editSrv(s, terminar){
     {k:'Concepto', l:'Concepto', v:s.Concepto, list:'dlCon'}, {k:'Tipo', l:'Tipo', type:'select', opts:['Preventivo','Correctivo','Inspección'], v:s.Tipo},
     ...(terminar ? [{k:'FechaTermino', l:'Fecha de término', type:'date', v:today()}] : []),
     {k:'Lectura', l:medL(u)==='hrs'?'Horómetro':'Kilometraje', type:'number', v:num(s.Lectura)||num(u?.Lectura)||''}, {k:'Proveedor', l:'Proveedor o taller', v:s.Proveedor, list:'dlProv'},
-    {k:'CostoManoObra', l:'Mano de obra $', type:'number', v:num(s.CostoManoObra)||''}, {k:'CostoRefacciones', l:'Refacciones $', type:'number', v:num(s.CostoRefacciones)||''}, {k:'Factura', l:'Factura / ticket', v:s.Factura}, {k:'Nota', l:'Nota / trabajo realizado', v:s.Nota}
+    {k:'CostoManoObra', l:'Mano de obra $', type:'number', v:num(s.CostoManoObra)||''}, {k:'CostoRefacciones', l:'Refacciones $', type:'number', v:num(s.CostoRefacciones)||''}, {k:'Factura', l:'Factura / ticket', v:s.Factura},
+    {k:'Ejecuto', l:'Realizó el trabajo (técnico o mecánico)', v:metaDe(s).ejecuto||''}, {k:'Apta', l:'Resultado: ¿la unidad queda apta para operar?', type:'select', opts:['Sí','Con restricciones','No (fuera de servicio)'], v:metaDe(s).apta||'Sí'},
+    {k:'Nota', l:'Actividad realizada / observaciones', type:'textarea', v:s.Nota}
   ], async v => {
-    const mo=num(v.CostoManoObra), rf=num(v.CostoRefacciones), obj = {Concepto:v.Concepto, Tipo:v.Tipo, Lectura:num(v.Lectura)||'', Proveedor:up(v.Proveedor), CostoManoObra:mo||'', CostoRefacciones:rf||'', CostoTotal:(mo+rf)||'', Factura:v.Factura, Nota:v.Nota};
+    const meta = {...metaDe(s), ejecuto:up(v.Ejecuto), apta:v.Apta};
+    const mo=num(v.CostoManoObra), rf=num(v.CostoRefacciones), obj = {Concepto:v.Concepto, Tipo:v.Tipo, Lectura:num(v.Lectura)||'', Proveedor:up(v.Proveedor), CostoManoObra:mo||'', CostoRefacciones:rf||'', CostoTotal:(mo+rf)||'', Factura:v.Factura, Nota:v.Nota, Evidencia:metaStr(meta)};
     if (terminar){ if (!v.FechaTermino){ toast('Indica la fecha de término.','bad'); return false; } obj.FechaTermino = toSerial(v.FechaTermino); if (!toISO(s.FechaInicio)) obj.FechaInicio = obj.FechaTermino; }
     if (terminar) await cambiaEst(s, 'Terminado', obj); else { await Store.patch(T.vs, s, obj); await reload(); toast('Servicio actualizado.','ok'); show('vservicios'); }
     if (num(v.Lectura) && u && num(v.Lectura) > num(u.Lectura)){ DB[T.vu] = await Store.load(T.vu); await Store.patch(T.vu, unidad(u.Unidad), {Lectura:num(v.Lectura), FechaLectura:toSerial(today())}); await reload(); }
   });
+}
+
+/* ----- Fotos y reporte para bitácora ----- */
+function metaDe(s){
+  const e = String(s?.Evidencia||'').trim(); let m = {};
+  if (e.startsWith('{')){ try { m = JSON.parse(e); } catch(x){ m = {}; } }
+  else if (e) m = {fotos:[{u:e, t:'Evidencia', f:toISO(s.FechaReporte)}]};
+  m.fotos = Array.isArray(m.fotos) ? m.fotos : []; return m;
+}
+const metaStr = m => { const o = {...m}; if (!o.fotos || !o.fotos.length) delete o.fotos; for (const k of Object.keys(o)) if (o[k]==='' || o[k]==null) delete o[k]; return Object.keys(o).length ? JSON.stringify(o) : ''; };
+async function shrinkTo(blob, max, q){ try { const bmp=await createImageBitmap(blob); const k=Math.min(1,max/Math.max(bmp.width,bmp.height)); const c=document.createElement('canvas'); c.width=Math.round(bmp.width*k); c.height=Math.round(bmp.height*k); c.getContext('2d').drawImage(bmp,0,0,c.width,c.height); return await new Promise(r=>c.toBlob(r,'image/jpeg',q)); } catch(e){ return blob; } }
+async function subirFotos(files, unidadN, etiqueta){
+  const out = []; let i = 0;
+  for (const f of files){ i++; const ext = /pdf/i.test(f.type) ? 'pdf' : 'jpg';
+    const r = await Store.uploadItem(f, newF(up(unidadN).replace(/[^A-Z0-9]+/g,'_'))+'_'+i+'.'+ext, 'Evidencias mantenimiento');
+    out.push({u:r.u, id:r.id||undefined, d:r.d||undefined, t:etiqueta, f:today(), pdf: ext==='pdf' || undefined}); }
+  return out;
+}
+const FOTO_CACHE = {};
+async function fotoBlob(f){
+  const k = f.id || f.u; if (FOTO_CACHE[k]) return FOTO_CACHE[k];
+  let b = null;
+  if (f.d) b = await (await fetch(f.d)).blob();
+  else if (f.id && Store.fileBlob) b = await Store.fileBlob(f.id);
+  if (b) FOTO_CACHE[k] = b; return b;
+}
+async function pintarGaleria(box, fotos){
+  if (!box) return;
+  fotos.forEach(async (f,i) => { const fig = box.querySelector(`figure[data-i="${i}"]`); if (!fig) return;
+    if (f.pdf){ fig.querySelector('.ld').textContent='PDF'; fig.onclick=()=>window.open(f.u,'_blank','noopener'); return; }
+    try { const b = await fotoBlob(f); if (!b) throw 0; const img = new Image(); img.src = URL.createObjectURL(b); img.alt = f.t||'Foto'; fig.querySelector('.ld').replaceWith(img); fig.onclick = () => window.open(img.src,'_blank'); }
+    catch(e){ fig.querySelector('.ld').textContent = 'Sin vista previa'; if (f.u && !/^#demo/.test(f.u)) fig.onclick = () => window.open(f.u,'_blank','noopener'); } });
+}
+function agregarFotos(s){
+  const sh = document.createElement('div'); sh.className='sheet'; let files = [];
+  sh.innerHTML = `<div class="in"><h3>Agregar fotos · ${esc(s.Folio)}</h3><p class="hint" style="margin:0 0 10px">Toma fotos del estado de la unidad antes, durante y después del trabajo, de las piezas cambiadas y del comprobante. Se guardan en SharePoint y se anexan al reporte para bitácora.</p>
+    <div class="f"><label for="afT">Etapa</label><select id="afT"><option>Antes</option><option>Durante</option><option selected>Después</option><option>Pieza reemplazada</option><option>Comprobante / factura</option><option>Reporte de falla</option></select></div>
+    <div class="row2"><label class="photo" style="margin:0"><input type="file" id="afCam" accept="image/*" capture="environment" hidden><span>Tomar foto</span></label><label class="photo" style="margin:0"><input type="file" id="afGal" accept="image/*" multiple hidden><span>Elegir de galería</span></label></div>
+    <p class="hint" id="afN" style="margin:10px 0">Ninguna foto seleccionada.</p>
+    <div class="actions"><button class="btn ghost" data-a="x">Cancelar</button><button class="btn pri" data-a="ok">Guardar fotos</button></div></div>`;
+  document.body.appendChild(sh);
+  const pick = async inp => { for (const f of inp.files){ const b = await shrink(f); b.nombre=f.name; b.etapa = sh.querySelector('#afT').value; files.push(b); } inp.value=''; sh.querySelector('#afN').textContent = files.length+' foto(s) lista(s): '+[...new Set(files.map(f=>f.etapa))].join(', '); };
+  sh.querySelector('#afCam').onchange = e => pick(e.target); sh.querySelector('#afGal').onchange = e => pick(e.target);
+  sh.onclick = async e => { const a = e.target.dataset.a; if (e.target===sh || a==='x'){ sh.remove(); return; } if (a!=='ok') return;
+    if (!files.length){ toast('Toma o elige al menos una foto.','bad'); return; }
+    e.target.disabled = true; e.target.textContent = 'Subiendo…';
+    try {
+      const nuevas = []; for (const f of files) nuevas.push(...await subirFotos([f], s.Unidad, f.etapa));
+      DB[T.vs] = await Store.load(T.vs); const cur = SRV().find(x=>x.Folio===s.Folio) || s; const m = metaDe(cur); m.fotos = [...m.fotos, ...nuevas];
+      await Store.patch(T.vs, cur, {Evidencia: metaStr(m)}); await reload(); sh.remove(); toast(nuevas.length+' foto(s) agregada(s).','ok'); openSrv(s.Folio);
+    } catch(err){ e.target.disabled=false; e.target.textContent='Guardar fotos'; toast('No se subieron las fotos: '+err.message+'. Se requiere conexión.','bad'); }
+  };
+}
+async function imgParaPdf(f){
+  const b = await fotoBlob(f); if (!b) return null;
+  const bmp = await createImageBitmap(b); const k = Math.min(1, 1200/Math.max(bmp.width,bmp.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width*k); c.height = Math.round(bmp.height*k); c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+  return {data: c.toDataURL('image/jpeg', .78), w: c.width, h: c.height};
+}
+function periodicidad(s){
+  const c = up(s.Concepto), u = unidad(s.Unidad);
+  const pl = PLN().find(p=>up(p.Unidad)===up(s.Unidad) && (c.includes(up(p.Concepto)) || up(p.Concepto).includes(c)));
+  if (pl) return 'Cada ' + [num(pl.CadaLectura)?num(pl.CadaLectura).toLocaleString('es-MX')+' '+(medL(u)||''):'', num(pl.CadaMeses)?pl.CadaMeses+' mes(es)':''].filter(Boolean).join(' o ') + ' (programa de mantenimiento)';
+  if (s.Tipo==='Correctivo') return 'No aplica: mantenimiento correctivo por falla';
+  return 'Sin plan registrado en el programa de mantenimiento';
+}
+async function pdfBitacora(s){ if (!needPdf()) return; const u = unidad(s.Unidad) || {}; const me = metaDe(s);
+  const P = pdfBase('REPORTE DE SERVICIO PARA BITÁCORA', s.Folio, 'Mantenimiento de unidades'); const {doc,W,H,M}=P; P.head();
+  const sec = (t, y) => { if (y > H-120){ doc.addPage(); P.head(); y = 96; } doc.setFillColor(232,238,248); doc.rect(M, y, W-2*M, 18, 'F'); doc.setFont('helvetica','bold'); doc.setFontSize(9.5); doc.setTextColor(29,53,102); doc.text(t, M+6, y+12.5); doc.setFont('helvetica','normal'); return y+22; };
+  const kvt = (rows, y) => { doc.autoTable({startY:y, margin:{left:M,right:M,top:90,bottom:50}, theme:'grid', body:rows, styles:{fontSize:8.8,cellPadding:4,lineColor:[225,229,235],lineWidth:.5,textColor:[22,32,46]}, columnStyles:{0:{fontStyle:'bold',textColor:[74,86,104],cellWidth:120,fillColor:[247,248,250]},2:{fontStyle:'bold',textColor:[74,86,104],cellWidth:95,fillColor:[247,248,250]}}, didDrawPage:d=>{ if(d.pageNumber>1) P.head(); }}); return doc.lastAutoTable.finalY + 10; };
+  doc.setTextColor(22,32,46); doc.setFont('helvetica','bold'); doc.setFontSize(14); doc.text(`${s.Unidad} · ${s.Concepto||s.Tipo}`, M, 98, {maxWidth:W-2*M}); doc.setFont('helvetica','normal');
+  let y = sec('1. MAQUINARIA O UNIDAD OBJETO DEL SERVICIO', 110);
+  y = kvt([['Unidad', s.Unidad||'—', 'Tipo', u.Tipo||'—'], ['Marca / modelo / año', [u.Marca,u.Modelo,u.Anio].filter(Boolean).join(' · ')||'—', 'Identificación', [u.Placas?'Placas '+u.Placas:'', u.Serie?'Serie '+u.Serie:''].filter(Boolean).join(' · ')||'—'], [medL(u)==='hrs'?'Horómetro':'Kilometraje', num(s.Lectura)?num(s.Lectura).toLocaleString('es-MX')+' '+medL(u):'—', 'Estatus', s.Estatus||'—']], y);
+  y = sec('2. TIPO DE REVISIÓN O MANTENIMIENTO, PERIODICIDAD Y FECHAS DE EJECUCIÓN', y);
+  y = kvt([['Tipo', s.Tipo||'—', 'Concepto', s.Concepto||'—'], ['Periodicidad', {content:periodicidad(s), colSpan:3}], ['Fecha de reporte', fmtD(toISO(s.FechaReporte))||'—', 'Programado', fmtD(toISO(s.FechaProgramada))||'—'], ['Inicio', fmtD(toISO(s.FechaInicio))||'—', 'Término', fmtD(toISO(s.FechaTermino))||'—']], y);
+  y = sec('3. ACTIVIDAD REALIZADA', y);
+  doc.setFontSize(9.2); doc.setTextColor(22,32,46); const txt = doc.splitTextToSize((me.falla && me.falla!==s.Nota ? 'Falla reportada: '+me.falla+'\n\nTrabajo realizado: ' : '') + (s.Nota || 'Sin descripción registrada.'), W-2*M-8); for (const ln of txt){ if (y > H-70){ doc.addPage(); P.head(); y = 96; } doc.text(ln, M+4, y+8); y += 12; } y += 8;
+  y = sec('4. RESPONSABLES', y);
+  y = kvt([['Reportó', s.Reporto||'—', 'Realizó', me.ejecuto || '—'], ['Proveedor o taller', s.Proveedor||'—', 'Responsable de mantenimiento', s.Responsable||'—']], y);
+  y = sec('5. REFACCIONES, COSTOS Y RESULTADO', y);
+  y = kvt([['Mano de obra', mxn(s.CostoManoObra), 'Refacciones', mxn(s.CostoRefacciones)], ['Total', mxn(s.CostoTotal), 'Factura / ticket', s.Factura||'—'], ['Unidad apta para operar', {content: me.apta || (s.Estatus==='Terminado' ? 'Sí' : 'Pendiente: servicio no terminado'), colSpan:3, styles:{fontStyle:'bold', textColor: /^No/.test(me.apta||'') ? [218,37,28] : [22,32,46]}}]], y);
+  const fotos = me.fotos.filter(f=>!f.pdf);
+  y = sec('6. EVIDENCIA FOTOGRÁFICA' + (fotos.length ? ` (${fotos.length})` : ''), y);
+  if (!fotos.length){ doc.setFontSize(9); doc.setTextColor(110); doc.text('Sin fotografías anexas.', M+4, y+8); y += 20; }
+  else {
+    const gap = 14, bw = (W-2*M-gap)/2, bh = 190; let col = 0;
+    for (let i=0;i<fotos.length;i++){
+      if (col===0 && y + bh + 20 > H-60){ doc.addPage(); P.head(); y = 96; }
+      const x = M + col*(bw+gap); doc.setDrawColor(210); doc.rect(x, y, bw, bh);
+      try { const im = await imgParaPdf(fotos[i]); if (!im) throw 0; const k = Math.min((bw-6)/im.w, (bh-6)/im.h), w = im.w*k, h = im.h*k; doc.addImage(im.data, 'JPEG', x+(bw-w)/2, y+(bh-h)/2, w, h); }
+      catch(e){ doc.setFontSize(8.5); doc.setTextColor(140); doc.text('Imagen no disponible', x+bw/2, y+bh/2, {align:'center'}); }
+      doc.setFontSize(8); doc.setTextColor(60); doc.text(`Foto ${i+1} · ${fotos[i].t||'Evidencia'} · ${fmtD(fotos[i].f)}`, x, y+bh+11);
+      col++; if (col===2){ col=0; y += bh + 22; }
+    }
+    if (col===1) y += bh + 22;
+  }
+  if (y > H-150){ doc.addPage(); P.head(); y = 110; }
+  doc.setFontSize(7.6); doc.setTextColor(100); doc.text(doc.splitTextToSize('Registro de la revisión y mantenimiento de la maquinaria conforme al programa específico de la empresa (NOM-006-STPS-2023, numerales 5.10 y 7.1: unidad e identificación, actividad realizada, periodicidad, tipo de revisión o mantenimiento, fechas de ejecución y responsable; NOM-004-STPS-1999). Imprimir, firmar y anexar a la bitácora de la unidad; el registro electrónico se conserva en SharePoint.', W-2*M), M, y+6);
+  P.firmas(y+80, ['Realizó (técnico / taller)', 'Responsable de mantenimiento', 'Recibe la unidad (operador)']); P.foot();
+  await sharePdf(doc, 'Bitacora_'+String(s.Folio).replace(/[^\w-]+/g,'_')+'.pdf');
 }
 /* ----- Reportes ----- */
 function rango(per){
@@ -1565,16 +1683,23 @@ $('#btnObra').onclick=async()=>{ const n=up($('#oNom').value); if(!n){ toast('Es
 
 /* ---------------- PDF ---------------- */
 async function sharePdf(doc, name){ return sharePdfBlob(doc.output('blob'), name); }
+/* Los PDF se guardan y se abren en el visor del equipo; ya no se envían al menú de compartir (WhatsApp, etc.). */
 async function sharePdfBlob(blob, name){
-  const file = new File([blob], name, {type:'application/pdf'});
-  if (navigator.canShare && navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file], title:name}); return; }catch(e){ if(e.name==='AbortError') return; } }
-  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click();
+  const url = URL.createObjectURL(new Blob([blob], {type:'application/pdf'}));
+  const ua = navigator.userAgent, ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1), android = /Android/i.test(ua);
+  if (!ios && !android){ const w = window.open(url, '_blank'); if (!w){ const a=document.createElement('a'); a.href=url; a.download=name; a.click(); } }
+  else { const a=document.createElement('a'); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove(); }
+  const sh = document.createElement('div'); sh.className='sheet';
+  sh.innerHTML = `<div class="in"><h3>PDF listo</h3><p class="hint" style="margin:0 0 10px">${esc(name)}</p><p class="hint" style="margin:0 0 14px">${android ? 'Se guardó en <b>Descargas</b>. Toca «Abrir PDF» para verlo en el visor de PDF del teléfono.' : ios ? 'Toca «Abrir PDF» para verlo; desde el visor puedes guardarlo en Archivos.' : 'Se abrió en una pestaña nueva. Si no aparece, usa «Abrir PDF» o «Descargar».'}</p><div class="actions" style="flex-direction:column"><a class="btn pri" href="${url}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">Abrir PDF</a><a class="btn" href="${url}" download="${esc(name)}" style="text-align:center;text-decoration:none">Descargar</a><button class="btn ghost" data-a="x">Cerrar</button></div></div>`;
+  sh.onclick = e => { if (e.target===sh || e.target.dataset.a==='x') sh.remove(); };
+  document.body.appendChild(sh);
+  setTimeout(()=>URL.revokeObjectURL(url), 10*60*1000);
 }
-function pdfBase(titulo, folio){
+function pdfBase(titulo, folio, modulo){
   const { jsPDF } = window.jspdf; const doc = new jsPDF({unit:'pt', format:'letter'});
   const W=doc.internal.pageSize.getWidth(), H=doc.internal.pageSize.getHeight(), M=40;
   const head = () => { doc.setFillColor(29,53,102); doc.rect(0,0,W,70,'F'); doc.setFillColor(218,37,28); doc.rect(0,70,W,4,'F'); pdfLogo(doc,M,14,42); doc.setTextColor(255); doc.setFont('helvetica','bold'); doc.setFontSize(10); doc.text(titulo,W-M,30,{align:'right'}); doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.text('Folio: '+folio,W-M,45,{align:'right'}); doc.text('Fecha: '+fmtD(today()),W-M,58,{align:'right'}); };
-  const foot = () => { const n=doc.getNumberOfPages(); for(let i=1;i<=n;i++){ doc.setPage(i); doc.setDrawColor(218,37,28); doc.line(M,H-34,W-M,H-34); doc.setFontSize(7.5); doc.setTextColor(110); doc.text('Grupo Aztlán · Control de herramienta',M,H-22); doc.text(`${folio} · Página ${i} de ${n}`,W-M,H-22,{align:'right'}); } };
+  const foot = () => { const n=doc.getNumberOfPages(); for(let i=1;i<=n;i++){ doc.setPage(i); doc.setDrawColor(218,37,28); doc.line(M,H-34,W-M,H-34); doc.setFontSize(7.5); doc.setTextColor(110); doc.text('Grupo Aztlán · '+(modulo||(/MANTEN|SERVICIO|UNIDAD|GASTOS|BITÁCORA/.test(titulo)?'Mantenimiento de unidades':'Control de herramienta')),M,H-22); doc.text(`${folio} · Página ${i} de ${n}`,W-M,H-22,{align:'right'}); } };
   const firmas = (y, labels) => { if(y>H-90){ doc.addPage(); head(); y=130; } const sw=(W-2*M-40)/3; doc.setTextColor(20); doc.setDrawColor(60); labels.forEach((t,i)=>{ const x=M+i*(sw+20); doc.line(x,y,x+sw,y); doc.setFontSize(8); doc.text(t,x+sw/2,y+12,{align:'center'}); }); };
   return {doc, W, H, M, head, foot, firmas};
 }
