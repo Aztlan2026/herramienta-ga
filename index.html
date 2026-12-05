@@ -71,6 +71,8 @@ p.vs{margin:0 0 14px;color:var(--ink-2);font-size:13px}
 .pill.gray{background:#EEF0F3;color:var(--ink-2)}
 .code{font-family:Consolas,"SF Mono",Menlo,monospace;font-size:12px;color:var(--blue)}
 .empty{color:var(--ink-3);font-size:13.5px;padding:10px 0;text-align:center}
+input[type=checkbox]{width:18px!important;height:18px!important;min-height:0!important;padding:0!important;margin:0!important;flex:none;accent-color:var(--navy);border-radius:4px}
+label:has(> input[type=checkbox]){justify-content:flex-start!important;text-align:left!important}
 .filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
 .filters select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:14px}
 .banner{background:var(--amber-soft);color:var(--amber);border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600;margin-bottom:12px;display:flex;gap:10px;align-items:center;justify-content:space-between}
@@ -244,6 +246,21 @@ nav.tabs button.cta[aria-selected="true"]{color:var(--red)}
     <button class="btn red block" id="btnSave">Guardar vale</button>
   </section>
 
+  <!-- SIN ACCESO -->
+  <section id="v-noacc" class="setup" hidden>
+    <div class="hero"><div class="hlogo"><img data-logo alt="Grupo Aztlán"></div><h1>Cuenta sin permisos</h1><p>Tu cuenta todavía no está dada de alta en Control de Herramienta.</p></div>
+    <div class="card"><h3>Solicita acceso</h3><p class="note" style="margin:0 0 10px">Pide al administrador que te agregue en <b>Usuarios y permisos</b> con este correo:</p><p style="font-weight:700;font-size:16px;margin:0 0 14px" id="naMail"></p>
+      <div class="actions" style="flex-direction:column"><button class="btn pri" id="naRetry" type="button">Ya me dieron acceso · reintentar</button><button class="btn ghost" id="naOut" type="button">Cerrar sesión</button></div></div>
+  </section>
+
+  <!-- USUARIOS -->
+  <section id="v-usuarios" hidden>
+    <h2 class="vt">Usuarios y permisos</h2><p class="vs">Define quién puede enviar requerimientos, surtir, mover inventario o solo consultar.</p>
+    <div class="card"><h3>Roles</h3><ul class="list" id="uRoles"></ul></div>
+    <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="uBuscar" placeholder="Buscar por nombre o correo"></div>
+    <div class="card"><h3>Usuarios <small id="uN"></small></h3><ul class="list" id="uList"></ul><div class="actions" style="margin-top:10px"><button class="btn pri" id="uAdd" type="button">Agregar usuario</button></div></div>
+  </section>
+
   <!-- VALES -->
   <section id="v-vales" hidden>
     <h2 class="vt">Vales</h2><p class="vs">Solicitudes, vales surtidos y retornos. Consulta y descarga en PDF para cualquier aclaración.</p>
@@ -336,10 +353,11 @@ nav.tabs button.cta[aria-selected="true"]{color:var(--red)}
    Control de Herramienta · Grupo Aztlán
    Base de datos: libro de Excel en OneDrive/SharePoint (Microsoft Graph)
    ========================================================= */
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.5.0';
 /* ====== CONFIGURACIÓN DE LA EMPRESA (la llena TI una sola vez) ======
    Si se llenan estos tres datos, el personal solo toca «Entrar con Microsoft 365». */
 const PRESET = {
+  admins: ['administracion@grupoaztlan.com.mx'],   // Siempre administradores (evita quedarse sin acceso)
   clientId: '8e1b416a-5e6e-4441-a816-f91ebcb6249a',   // Id. de aplicación (cliente) del registro en Microsoft Entra ID
   tenantId: '2947f650-dfc0-4229-80b9-563e57f79f37',   // Id. de directorio (inquilino) de Grupo Aztlán
   link: 'https://grupoaztlan.sharepoint.com/sites/Mantenimiento/Documentos%20compartidos/Control%20de%20Herramienta/Base_Control_Herramienta.xlsx',   // Base de datos en SharePoint (sitio Mantenimiento)
@@ -348,7 +366,7 @@ const PRESET = {
 };
 const TALLER = 'TALLER (GENERAL)';
 const SCOPES = ['User.Read', 'Files.ReadWrite.All'];
-const T = { mat:'HER_Materiales', obr:'HER_Obras', mov:'HER_Movimientos', mm:'HER_MinMax', aj:'HER_AjustesStock', ev:'HER_Evidencias', va:'HER_Vales' };
+const T = { us:'HER_Usuarios', mat:'HER_Materiales', obr:'HER_Obras', mov:'HER_Movimientos', mm:'HER_MinMax', aj:'HER_AjustesStock', ev:'HER_Evidencias', va:'HER_Vales' };
 const COLS = {
   HER_Materiales:['Codigo','Descripcion','Categoria','StockTotal'],
   HER_Obras:['Obra','Estado'],
@@ -356,9 +374,10 @@ const COLS = {
   HER_MinMax:['Clave','Ambito','Codigo','Material','Minimo','Maximo'],
   HER_AjustesStock:['Fecha','Codigo','Material','StockAnterior','StockNuevo','Motivo'],
   HER_Evidencias:['Fecha','Obra','Tipo','Vale','Nota','NombreArchivo','TipoContenido','URL'],
+  HER_Usuarios:['Correo','Nombre','Rol','Obras','Activo','Alta','ModificadoPor'],
   HER_Vales:['Folio','Fecha','Tipo','Estado','Obra','Encargado','Residente','Chofer','Solicito','FechaSolicitud','Surtio','FechaSurtido','Renglones','UnidadesSolicitadas','UnidadesSurtidas','PDFSolicitud','PDF','Nota','Detalle']
 };
-const KEYCOL = { HER_Materiales:'Codigo', HER_Obras:'Obra', HER_MinMax:'Clave', HER_Vales:'Folio' };
+const KEYCOL = { HER_Materiales:'Codigo', HER_Obras:'Obra', HER_MinMax:'Clave', HER_Vales:'Folio', HER_Usuarios:'Correo' };
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -379,6 +398,80 @@ function toISO(v){
 }
 function toast(msg, kind){ const t=$('#toast'); t.innerHTML=`<div class="${kind||''}">${esc(msg)}</div>`; clearTimeout(toast.h); toast.h=setTimeout(()=>t.innerHTML='',3800); }
 function setStatus(txt, state){ $('#status').textContent=txt; $('#dot').className='dot '+(state||''); }
+
+
+/* ---------------- Usuarios, roles y permisos ---------------- */
+const ROLDEF = {
+  'Administrador': {caps:['ver','solicitar','surtir','retorno','inventario','cancelar','compras','usuarios'], cls:'red', desc:'Todo, incluida la administración de usuarios y permisos.'},
+  'Almacén': {caps:['ver','solicitar','surtir','retorno','inventario','cancelar','compras'], cls:'blue', desc:'Surte solicitudes, registra salidas y retornos, ajusta existencias, da de alta materiales y obras, y define mínimos y máximos.'},
+  'Solicitante': {caps:['ver','solicitar'], cls:'amber', desc:'Residente, encargado o jefe de taller. Envía requerimientos de sus obras o talleres, consulta sus vales y faltantes y cancela sus propias solicitudes pendientes.'},
+  'Compras': {caps:['ver','compras'], cls:'green', desc:'Consulta existencias y genera la requisición de compra.'},
+  'Consulta': {caps:['ver'], cls:'gray', desc:'Solo consulta y descarga de PDF. No puede capturar ni modificar.'}
+};
+const WRITE = { HER_Usuarios:['usuarios'], HER_Materiales:['inventario'], HER_AjustesStock:['inventario'], HER_MinMax:['inventario'], HER_Obras:['inventario'], HER_Movimientos:['surtir','retorno'], HER_Vales:['solicitar','surtir','retorno','cancelar'], HER_Evidencias:['solicitar','surtir','retorno'] };
+let ME = null, BOOT = false;
+const can = c => !!(ME && (ROLDEF[ME.rol]||ROLDEF.Consulta).caps.includes(c));
+function checkWrite(name){ if (BOOT) return; const need = WRITE[name]; if (need && !need.some(can)) throw new Error('Tu rol ('+(ME?ME.rol:'sin acceso')+') no permite esta operación.'); }
+const obrasDe = s => { const t = up(s||''); return !t || t==='TODAS' ? 'TODAS' : t.split(/\s*[,;]\s*/).filter(Boolean); };
+const allowedObra = o => !ME || ME.obras==='TODAS' || ME.obras.includes(up(o));
+const isAdminMail = e => (PRESET.admins||[]).map(x=>x.toLowerCase()).includes(String(e||'').toLowerCase());
+async function resolveMe(){
+  ME = null;
+  if (Store===DemoStore){ const r = ls.get('ga_demo_rol','Administrador'); ME = {correo:'', nombre:USER.name, rol:ROLDEF[r]?r:'Administrador', obras: r==='Solicitante' ? ['INFASA','RAMPAS PATZCUARO'] : 'TODAS'}; return ME; }
+  const mail = String(USER.email||'').toLowerCase(), rows = DB[T.us]?.rows || [];
+  if (!rows.length && mail){ BOOT = true; try { await Store.add(T.us, [{Correo:mail, Nombre:up(USER.name), Rol:'Administrador', Obras:'TODAS', Activo:'Sí', Alta:toSerial(today()), ModificadoPor:'Alta automática (primer acceso)'}]); DB[T.us] = await Store.load(T.us); toast('Quedaste registrado como administrador. Ahora da de alta a tu equipo en Usuarios y permisos.','ok'); } finally { BOOT = false; } }
+  const r = (DB[T.us]?.rows||[]).find(x=>String(x.Correo||'').trim().toLowerCase()===mail);
+  if (r && !/^no/i.test(String(r.Activo||'Sí'))) ME = {correo:mail, nombre:r.Nombre||USER.name, rol:ROLDEF[r.Rol]?r.Rol:'Consulta', obras:obrasDe(r.Obras), row:r};
+  if (isAdminMail(mail)) ME = {...(ME||{correo:mail, nombre:USER.name}), rol:'Administrador', obras:'TODAS'};
+  return ME;
+}
+function applyPerms(){
+  const anyVale = can('solicitar') || can('surtir') || can('retorno');
+  $$('#nav button[data-v=vale]').forEach(b=>b.hidden=!anyVale);
+  $$('#nav button[data-v=compras]').forEach(b=>b.hidden=!can('compras'));
+  const br=$('#btnRet'); if (br) br.hidden = !can('retorno');
+  $$('#segTipo button[data-v=Retorno]').forEach(b=>b.hidden=!can('retorno'));
+  $('#segTipo').style.gridTemplateColumns = can('retorno') ? '' : '1fr';
+  ['ajuste','alta','obras'].forEach(s=>$$('#ktTabs button[data-s='+s+']').forEach(b=>b.hidden=!can('inventario')));
+  $$('#cpTabs button[data-s=mm]').forEach(b=>b.hidden=!can('inventario'));
+  $('#hdrSub').textContent = ME ? (Store===DemoStore ? 'Demostración · ' : '') + ME.rol + (ME.obras!=='TODAS' ? ' · '+ME.obras.length+' obra(s)' : '') : 'Control de herramienta por obra';
+}
+function renderUsuarios(){
+  if (!can('usuarios')) return;
+  $('#uRoles').innerHTML = Object.entries(ROLDEF).map(([k,r])=>`<li><div class="main"><div class="t1"><span class="pill ${r.cls}">${esc(k)}</span></div><div class="t2" style="margin-top:4px">${esc(r.desc)}</div></div></li>`).join('');
+  const q = up($('#uBuscar').value), rows = (DB[T.us]?.rows||[]).filter(r=>!q || up(r.Nombre+' '+r.Correo).includes(q)).sort((a,b)=>String(a.Nombre).localeCompare(String(b.Nombre)));
+  $('#uN').textContent = (DB[T.us]?.rows||[]).length+' registrados';
+  $('#uList').innerHTML = rows.map(r=>{ const act=!/^no/i.test(String(r.Activo||'Sí')), ob=obrasDe(r.Obras); return `<li class="tap" data-u="${esc(r.Correo)}"><div class="main"><div class="t1">${esc(r.Nombre||r.Correo)}</div><div class="t2">${esc(r.Correo)} · ${ob==='TODAS'?'Todas las obras':esc(ob.join(', '))}</div></div><div class="num"><span class="pill ${act?(ROLDEF[r.Rol]||ROLDEF.Consulta).cls:'gray'}">${esc(act?(r.Rol||'Consulta'):'Inactivo')}</span></div></li>`; }).join('') || '<li class="empty">Sin usuarios.</li>';
+  $$('#uList li[data-u]').forEach(li=>li.onclick=()=>editUsuario(li.dataset.u));
+}
+function editUsuario(correo){
+  const r = correo ? (DB[T.us].rows.find(x=>String(x.Correo)===correo)) : null;
+  const ob = r ? obrasDe(r.Obras) : 'TODAS', todas = [...new Set([...DB[T.obr].rows.map(x=>up(x.Obra)), ...obraNames()])].filter(n=>n && n!=='TALLER').sort();
+  const sh = document.createElement('div'); sh.className='sheet';
+  sh.innerHTML = `<div class="in"><h3>${r?'Editar usuario':'Agregar usuario'}</h3>
+    <div class="f"><label for="uMail">Correo de Microsoft 365</label><input id="uMail" type="email" autocomplete="off" placeholder="nombre@grupoaztlan.com.mx" value="${esc(r?r.Correo:'')}" ${r?'readonly':''}></div>
+    <div class="f"><label for="uNom">Nombre</label><input id="uNom" autocomplete="off" value="${esc(r?r.Nombre:'')}"></div>
+    <div class="f"><label for="uRol">Rol</label><select id="uRol">${Object.keys(ROLDEF).map(k=>`<option ${r&&r.Rol===k?'selected':(!r&&k==='Solicitante'?'selected':'')}>${k}</option>`).join('')}</select><p class="hint" id="uRolDesc" style="margin:6px 0 0"></p></div>
+    <div class="f"><label>Obras y talleres que puede ver y solicitar</label><label style="display:flex;gap:8px;align-items:center;font-weight:600;margin:4px 0 8px"><input type="checkbox" id="uTodas" ${ob==='TODAS'?'checked':''}> Todas</label><div id="uObras" style="max-height:180px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px ${ob==='TODAS'?';opacity:.45;pointer-events:none':''}">${todas.map(o=>`<label style="display:flex;gap:8px;align-items:center;padding:4px 0;font-size:13.5px"><input type="checkbox" value="${esc(o)}" ${ob!=='TODAS'&&ob.includes(o)?'checked':''}> ${esc(o)}</label>`).join('')}</div></div>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:600;margin:4px 0 14px"><input type="checkbox" id="uAct" ${!r||!/^no/i.test(String(r.Activo||'Sí'))?'checked':''}> Activo (puede entrar a la app)</label>
+    <div class="actions"><button class="btn ghost" data-a="x">Cancelar</button><button class="btn pri" data-a="ok">Guardar</button></div></div>`;
+  document.body.appendChild(sh);
+  const desc = () => { $('#uRolDesc').textContent = ROLDEF[$('#uRol').value].desc; }; desc(); $('#uRol').onchange = desc;
+  $('#uTodas').onchange = () => { const o=$('#uObras'); o.style.opacity=$('#uTodas').checked?'.45':''; o.style.pointerEvents=$('#uTodas').checked?'none':''; };
+  sh.onclick = async e => { const a=e.target.dataset.a; if (e.target===sh || a==='x'){ sh.remove(); return; } if (a!=='ok') return;
+    const mail = $('#uMail').value.trim().toLowerCase(), nom = up($('#uNom').value), rol = $('#uRol').value, act = $('#uAct').checked;
+    const obs = $('#uTodas').checked ? 'TODAS' : [...$$('#uObras input:checked')].map(i=>i.value).join(', ');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)){ toast('Escribe un correo válido.','bad'); return; }
+    if (!nom){ toast('Escribe el nombre.','bad'); return; }
+    if (!obs){ toast('Elige al menos una obra o marca «Todas».','bad'); return; }
+    if (!r && DB[T.us].rows.some(x=>String(x.Correo).toLowerCase()===mail)){ toast('Ese correo ya está registrado.','bad'); return; }
+    if (r && mail===String(ME.correo) && (rol!=='Administrador' || !act) && !isAdminMail(mail)){ toast('No puedes quitarte a ti mismo el rol de administrador.','bad'); return; }
+    const quien = up(USER.name)||USER.email||'demo', obj = {Nombre:nom, Rol:rol, Obras:obs, Activo:act?'Sí':'No', ModificadoPor:quien+' · '+fmtD(today())};
+    e.target.disabled = true;
+    try { if (r) await Store.patch(T.us, r, obj); else await Store.add(T.us, [{Correo:mail, ...obj, Alta:toSerial(today())}]); DB[T.us] = await Store.load(T.us); sh.remove(); toast((r?'Actualizado: ':'Agregado: ')+nom+' · '+rol,'ok'); renderUsuarios(); }
+    catch(err){ e.target.disabled = false; toast('No se guardó: '+err.message,'bad'); }
+  };
+}
 
 /* ---------------- Almacén de datos ---------------- */
 let CFG = ls.get('ga_cfg', {});
@@ -432,11 +525,13 @@ const GraphStore = {
     return parseValues(name, r.values);
   },
   async add(name, objs){
+    checkWrite(name);
     const h = DB[name].headers;
     const values = objs.map(o => h.map(c => o[c] ?? ''));
     await this.g(this.wb(`/tables/${encodeURIComponent(name)}/rows`), {method:'POST', body:JSON.stringify({index:null, values})});
   },
   async patch(name, row, obj){
+    checkWrite(name);
     const h = DB[name].headers, k = KEYCOL[name];
     const cur = await this.g(this.wb(`/tables/${encodeURIComponent(name)}/rows/itemAt(index=${row._i})`));
     const vals = cur.values[0];
@@ -469,8 +564,8 @@ const DemoStore = {
   data(){ let d = ls.get(this.key, null); if (!d){ d = demoSeed(); ls.set(this.key, d); } else { const s=demoSeed(); let ch=false; for (const k of Object.keys(s)) if (!d[k]){ d[k]=s[k]; ch=true; } if (ch) ls.set(this.key, d); } return d; },
   async ensureTables(){},
   async load(name){ const d=this.data()[name]; return parseValues(name, [d.h, ...d.r]); },
-  async add(name, objs){ const all=this.data(), d=all[name]; objs.forEach(o=>d.r.push(d.h.map(c=>o[c]??''))); ls.set(this.key, all); },
-  async patch(name, row, obj){ const all=this.data(), d=all[name]; d.r[row._i] = d.h.map((c,i)=>(c in obj)?obj[c]:d.r[row._i][i]); ls.set(this.key, all); },
+  async add(name, objs){ checkWrite(name); const all=this.data(), d=all[name]; objs.forEach(o=>d.r.push(d.h.map(c=>o[c]??''))); ls.set(this.key, all); },
+  async patch(name, row, obj){ checkWrite(name); const all=this.data(), d=all[name]; d.r[row._i] = d.h.map((c,i)=>(c in obj)?obj[c]:d.r[row._i][i]); ls.set(this.key, all); },
   async upload(blob, fileName){ return '#demo-'+fileName; }
 };
 let Store = DemoStore;
@@ -498,6 +593,7 @@ function demoSeed(){
     HER_MinMax:{h:COLS.HER_MinMax, r:mm},
     HER_AjustesStock:{h:COLS.HER_AjustesStock, r:[]},
     HER_Evidencias:{h:COLS.HER_Evidencias, r:[]},
+    HER_Usuarios:{h:COLS.HER_Usuarios, r:[]},
     HER_Vales:{h:COLS.HER_Vales, r:[
       ['S-261204-0910',toSerial('2026-12-04'),'Salida','Solicitado','INFASA','JOSE GRANADOS','ING. ARMANDO DIAZ','','ING. ARMANDO DIAZ (demo)',toSerial('2026-12-04'),'','',3,9,0,'','','Para montaje de lunes',JSON.stringify([{c:'ALT-040',m:M['ALT-040'][1],k:M['ALT-040'][2],u:'PZA',s:4,e:0},{c:'MEN-025',m:M['MEN-025'][1],k:M['MEN-025'][2],u:'PZA',s:3,e:0},{c:'PER-086',m:M['PER-086'][1],k:M['PER-086'][2],u:'PZA',s:2,e:0}])]
     ]}
@@ -569,21 +665,21 @@ const matLabel = m => `${m.Codigo} · ${m.Descripcion}`;
 function pickMat(v){ v=String(v||'').trim(); if(!v) return null; const c=v.split(' · ')[0].trim(); return MAT.get(c) || MATD.get(up(v)) || MATD.get(up(v.split(' · ').slice(1).join(' · '))) || null; }
 
 /* ---------------- Render ---------------- */
-function renderAll(){ fillLists(); renderInicio(); renderFaltantes(); renderCompras(); renderCatalogo(); renderLines(); renderVales(); }
+function renderAll(){ applyPerms(); fillLists(); renderInicio(); renderFaltantes(); renderCompras(); renderCatalogo(); renderLines(); renderVales(); renderUsuarios(); }
 function fillLists(){
-  $('#dlObras').innerHTML = obraNames().map(n=>`<option value="${esc(n)}">`).join('');
+  $('#dlObras').innerHTML = obraNames().filter(allowedObra).map(n=>`<option value="${esc(n)}">`).join('');
   $('#dlResp').innerHTML = [...new Set(DB[T.mov].rows.map(r=>up(r.Responsable)).filter(Boolean))].sort().map(n=>`<option value="${esc(n)}">`).join('');
   $('#dlResi').innerHTML = $('#dlResp').innerHTML;
   $('#dlMat').innerHTML = [...MAT.values()].map(m=>`<option value="${esc(matLabel(m))}">`).join('');
   $('#dlCats').innerHTML = [...new Set(DB[T.mat].rows.map(r=>r.Categoria).filter(Boolean))].sort().map(c=>`<option value="${esc(c)}">`).join('');
-  const fo=$('#fObra'), cur=fo.value; const conF=OB.filter(o=>o.unidades>0);
-  fo.innerHTML = conF.map(o=>`<option value="${esc(o.obra)}">${esc(o.obra)} · ${o.unidades}</option>`).join('') + obraNames().filter(n=>!conF.some(o=>o.obra===n)).map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
+  const fo=$('#fObra'), cur=fo.value; const conF=OB.filter(o=>o.unidades>0 && allowedObra(o.obra));
+  fo.innerHTML = conF.map(o=>`<option value="${esc(o.obra)}">${esc(o.obra)} · ${o.unidades}</option>`).join('') + obraNames().filter(n=>allowedObra(n) && !conF.some(o=>o.obra===n)).map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
   if (cur && [...fo.options].some(o=>o.value===cur)) fo.value=cur;
   const ma=$('#mmAmb'), mv=ma.value; ma.innerHTML=`<option value="${TALLER}">Taller (existencia general)</option>`+obraNames().map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join(''); if(mv) ma.value=mv;
 }
 function kpi(l,v,s,c){ return `<div class="kpi ${c||''}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s||''}</div></div>`; }
 function renderInicio(){
-  const fuera = OB.reduce((s,o)=>s+o.unidades,0), conF = OB.filter(o=>o.unidades>0);
+  const OBv = OB.filter(o=>allowedObra(o.obra)), fuera = OBv.reduce((s,o)=>s+o.unidades,0), conF = OBv.filter(o=>o.unidades>0);
   const C = calcCompras();
   const h = new Date().getHours();
   $('#hola').textContent = (h<12?'Buenos días':h<19?'Buenas tardes':'Buenas noches') + (USER.name ? ', '+USER.name.split(' ')[0] : '');
@@ -593,7 +689,7 @@ function renderInicio(){
   const max = Math.max(1, ...conF.map(o=>o.unidades));
   $('#obrasList').innerHTML = conF.map(o=>`<li class="tap" data-obra="${esc(o.obra)}"><div class="main"><div class="t1">${esc(o.obra)}</div><div class="t2">${o.falt.length} materiales · último mov. ${fmtD(o.last)}</div><div class="bar"><i style="width:${(o.unidades/max*100).toFixed(0)}%"></i></div></div><div class="num">${o.unidades}<small>unidades</small></div><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg></li>`).join('') || '<li class="empty">Toda la herramienta está en el taller.</li>';
   $$('#obrasList li[data-obra]').forEach(li=>li.onclick=()=>{ $('#fObra').value=li.dataset.obra; show('faltantes'); });
-  const VL = buildVales();
+  const VL = buildVales().filter(v=>allowedObra(v.obra));
   $('#movsList').innerHTML = VL.slice(0,8).map(valeLi).join('') || '<li class="empty">Sin movimientos.</li>';
   $$('#movsList li[data-k]').forEach(li=>li.onclick=()=>openVale(li.dataset.k));
 }
@@ -716,12 +812,14 @@ function openPad(k){
 }
 ['#vResi','#vResp','#vChofer'].forEach(id=>$(id).addEventListener('input', renderSigs));
 const newFolio = () => { const d=new Date(), p=n=>String(n).padStart(2,'0'); return `V-${String(d.getFullYear()).slice(2)}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; };
-function resetVale(){ SURTIR=null; LINES=[]; PHOTO=null; SIGS={}; $('#vFecha').value=today(); $('#vFolio').value=newFolio(); paintModo(); $('#vNota').value=''; $('#photoTxt').innerHTML='Toca para tomar la foto'; renderLines(); }
+function resetVale(){ SURTIR=null; LINES=[]; PHOTO=null; SIGS={}; $('#vFecha').value=today(); $('#vFolio').value=newFolio(); paintModo(); if (modo==='sol' && $('#vFolio').value.startsWith('V-')) $('#vFolio').value='S-'+$('#vFolio').value.slice(2); $('#vNota').value=''; $('#photoTxt').innerHTML='Toca para tomar la foto'; renderLines(); }
 function setTipo(v){ if (SURTIR && v!=='Salida') return; tipo=v; $$('#segTipo button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.v===v)); $('#segTipo').classList.toggle('ret', v==='Retorno'); $('#btnLoadPend').hidden = v!=='Retorno'; paintModo(); }
-function setModo(m){ if (SURTIR) return; modo=m; const f=$('#vFolio').value; if (m==='sol' && f.startsWith('V-')) $('#vFolio').value='S-'+f.slice(2); if (m==='surtir' && f.startsWith('S-')) $('#vFolio').value='V-'+f.slice(2); paintModo(); }
+function setModo(m){ if (SURTIR) return; if (m==='surtir' && !can('surtir')) return; modo=m; const f=$('#vFolio').value; if (m==='sol' && f.startsWith('V-')) $('#vFolio').value='S-'+f.slice(2); if (m==='surtir' && f.startsWith('S-')) $('#vFolio').value='V-'+f.slice(2); paintModo(); }
 function paintModo(){
+  if (!SURTIR){ if (tipo==='Retorno' && !can('retorno')){ tipo='Salida'; $$('#segTipo button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.v==='Salida')); $('#segTipo').classList.remove('ret'); $('#btnLoadPend').hidden=true; }
+    if (!can('surtir')) modo='sol'; else if (!can('solicitar')) modo='surtir'; }
   const sol = tipo==='Salida' && modo==='sol';
-  $('#segModo').hidden = tipo!=='Salida' || !!SURTIR; $('#segTipo').hidden = !!SURTIR;
+  $('#segModo').hidden = tipo!=='Salida' || !!SURTIR || !(can('surtir') && can('solicitar')); $('#segTipo').hidden = !!SURTIR;
   $$('#segModo button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.m===modo));
   $('#vTitle').textContent = SURTIR ? 'Surtir solicitud' : sol ? 'Nueva solicitud' : 'Nuevo vale';
   $('#vSub').textContent = SURTIR ? 'Captura lo que realmente se entrega. Si algo no se surte, déjalo en cero.' : sol ? 'Pide la herramienta al almacén. No mueve existencias hasta que se surta.' : 'Registra la herramienta que sale a obra o regresa al taller.';
@@ -763,6 +861,8 @@ $('#btnSave').onclick=async()=>{
   const sol = tipo==='Salida' && modo==='sol';
   if (!obra || !resp || !fecha){ toast('Completa obra, encargado de obra y fecha.','bad'); return; }
   if (!SURTIR && !obraNames().includes(obra) && !DB[T.obr].rows.some(r=>up(r.Obra)===obra)){ toast('La obra no está registrada. Dala de alta en Catálogo > Obras.','bad'); return; }
+  if (!allowedObra(obra)){ toast('No tienes permiso para esa obra. Pide al administrador que te la asigne.','bad'); return; }
+  if (sol ? !can('solicitar') : tipo==='Retorno' ? !can('retorno') : !can('surtir')){ toast('Tu rol no permite esta operación.','bad'); return; }
   if (!LINES.length){ toast('Agrega al menos un renglón.','bad'); return; }
   if (tipo==='Salida' && !sol && !LINES.some(l=>l.cant>0)){ toast('No hay cantidades enviadas. Si no se surte nada, cancela la solicitud desde Vales.','bad'); return; }
   const needSig = () => { document.getElementById('sigs').scrollIntoView({behavior:'smooth',block:'center'}); };
@@ -783,7 +883,7 @@ $('#btnSave').onclick=async()=>{
   const pdfBlob = valePdf(v).output('blob'), pdfName = folio+(sol?'-solicitud':'')+'.pdf';
   const evPdf = {Fecha:F, Obra:obra, Tipo: sol ? 'Solicitud de herramienta firmada' : tipo==='Salida'?'Vale de alta firmado':'Vale de baja firmado', Vale:folio, Nota:'Firmas: '+Object.values(SIGS).map(x=>x.name).join(', '), NombreArchivo:pdfName, TipoContenido:'application/pdf', URL:''};
   const evFoto = PHOTO ? {Fecha:F, Obra:obra, Tipo:'Foto de herramienta', Vale:folio, Nota:nota, NombreArchivo:folio+'.jpg', TipoContenido:'image/jpeg', URL:''} : null;
-  const valeRow = {Folio:folio, Fecha:F, Tipo:tipo, Estado:estado, Obra:obra, Encargado:resp, Residente:resi, Chofer:chofer, Solicito: sol ? (SIGS.SOLICITA?.name||quien) : quien, FechaSolicitud:F, Surtio: sol ? '' : quien, FechaSurtido: sol ? '' : toSerial(today()), Renglones:lines.length, UnidadesSolicitadas:uSol, UnidadesSurtidas:uEnv, PDFSolicitud:'', PDF:'', Nota:nota, Detalle:detalle};
+  const valeRow = {Folio:folio, Fecha:F, Tipo:tipo, Estado:estado, Obra:obra, Encargado:resp, Residente:resi, Chofer:chofer, Solicito: (sol ? (SIGS.SOLICITA?.name||quien) : quien) + (USER.email ? ' · '+USER.email : ''), FechaSolicitud:F, Surtio: sol ? '' : quien, FechaSurtido: sol ? '' : toSerial(today()), Renglones:lines.length, UnidadesSolicitadas:uSol, UnidadesSurtidas:uEnv, PDFSolicitud:'', PDF:'', Nota:nota, Detalle:detalle};
   const surtPatch = SURTIR ? {Estado:estado, Chofer:chofer, Surtio:quien, FechaSurtido:toSerial(today()), UnidadesSurtidas:uEnv, Detalle:detalle, Nota:[SURTIR.nota, nota].filter(Boolean).join(' · ')} : null;
   const b=$('#btnSave'); b.disabled=true; b.textContent='Guardando…';
   if (resi){ const m=ls.get('ga_resi',{}); m[obra]=resi; ls.set('ga_resi',m); }
@@ -895,7 +995,7 @@ function valeLi(v){
 let VALES = [], VA_LIM = 60;
 function renderVales(){
   if (!DB[T.mov]) return;
-  VALES = buildVales();
+  VALES = buildVales().filter(v=>allowedObra(v.obra));
   const vo = $('#vaObra'), cur = vo.value, obras = [...new Set(VALES.map(v=>v.obra).filter(Boolean))].sort();
   vo.innerHTML = '<option value="">Todas las obras</option>' + obras.map(o=>`<option value="${esc(o)}">${esc(o)}</option>`).join(''); if (obras.includes(cur)) vo.value = cur;
   const pend = VALES.filter(v=>v.estado==='Solicitado'), parc = VALES.filter(v=>v.estado==='Surtido parcial');
@@ -935,7 +1035,7 @@ function openVale(k){
       ${v.pdf?`<button class="btn pri" data-a="pdf">Abrir PDF firmado (SharePoint)</button>`:''}
       ${v.pdfSol?`<button class="btn" data-a="pdfsol">Abrir PDF de la solicitud firmada</button>`:''}
       <button class="btn ${v.pdf?'':'pri'}" data-a="copy">${v.origen==='historico'?'Descargar PDF (reimpresión histórica)':'Descargar copia en PDF'}</button>
-      ${v.estado==='Solicitado'?`<button class="btn red" data-a="surtir">Surtir esta solicitud</button><button class="btn" data-a="cancel">Cancelar solicitud</button>`:''}
+      ${v.estado==='Solicitado' && can('surtir')?`<button class="btn red" data-a="surtir">Surtir esta solicitud</button>`:''}${v.estado==='Solicitado' && (can('cancelar') || (USER.email && String(v.solicito).toLowerCase().includes(String(USER.email).toLowerCase())))?`<button class="btn" data-a="cancel">Cancelar solicitud</button>`:''}
       <button class="btn ghost" data-a="x">Cerrar</button>
     </div></div>`;
   sh.onclick = async e => { const a = e.target.dataset.a; if (e.target===sh || a==='x'){ sh.remove(); return; }
@@ -943,7 +1043,7 @@ function openVale(k){
     if (a==='copy'){ if (!window.jspdf){ toast('No cargó el generador de PDF. Revisa la conexión.','bad'); return; } const data = valeToPdfData(v); if (v.estado==='Solicitado'){ data.modo='sol'; data.copia='Copia sin firmas de la solicitud'; } await sharePdf(valePdf(data), String(v.folio).replace(/[^\w-]+/g,'_')+(v.origen==='historico'?'_reimpresion':'_copia')+'.pdf'); }
     if (a==='surtir'){ sh.remove(); startSurtir(v); }
     if (a==='cancel'){ const btn=e.target; if (btn.dataset.arm!=='1'){ btn.dataset.arm='1'; btn.textContent='¿Seguro? Tocar otra vez para cancelar'; return; }
-      btn.disabled=true; try { await Store.patch(T.va, v.row, {Estado:'Cancelado', Surtio:(USER.name?up(USER.name):USER.email)||'', FechaSurtido:toSerial(today()), Nota:[v.nota,'Cancelada'].filter(Boolean).join(' · ')}); sh.remove(); toast('Solicitud cancelada.','ok'); await reload(); renderVales(); } catch(err){ btn.disabled=false; toast('No se pudo cancelar: '+err.message,'bad'); } }
+      btn.disabled=true; try { BOOT = !can('cancelar'); await Store.patch(T.va, v.row, {Estado:'Cancelado', Surtio:(USER.name?up(USER.name):USER.email)||'', FechaSurtido:toSerial(today()), Nota:[v.nota,'Cancelada'].filter(Boolean).join(' · ')}); BOOT=false; sh.remove(); toast('Solicitud cancelada.','ok'); await reload(); renderVales(); } catch(err){ BOOT=false; btn.disabled=false; toast('No se pudo cancelar: '+err.message,'bad'); } }
   };
   document.body.appendChild(sh);
 }
@@ -1034,15 +1134,18 @@ $('#btnPdfC').onclick=async()=>{
 
 /* ---------------- Navegación ---------------- */
 function show(v){
-  ['setup','inicio','vale','vales','faltantes','compras','catalogo'].forEach(x=>$('#v-'+x).hidden = x!==v);
-  $('#nav').hidden = v==='setup'; $('#btnSync').hidden = v==='setup';
+  if (ME && ((v==='vale' && !(can('solicitar')||can('surtir')||can('retorno'))) || (v==='compras' && !can('compras')) || (v==='usuarios' && !can('usuarios')))) v='inicio';
+  ['setup','noacc','usuarios','inicio','vale','vales','faltantes','compras','catalogo'].forEach(x=>$('#v-'+x).hidden = x!==v);
+  $('#nav').hidden = v==='setup' || v==='noacc'; $('#btnSync').hidden = v==='setup' || v==='noacc';
   $$('#nav button').forEach(b=>b.setAttribute('aria-selected', b.dataset.v===v));
   if (v==='faltantes') renderFaltantes();
   if (v==='vales') renderVales();
+  if (v==='usuarios') renderUsuarios();
   if (v==='vale' && !SURTIR) paintModo();
   window.scrollTo(0,0);
 }
 $$('#nav button').forEach(b=>b.onclick=()=>{ if (b.dataset.v==='vale' && SURTIR) resetVale(); show(b.dataset.v); });
+$('#uBuscar').oninput=renderUsuarios; $('#uAdd').onclick=()=>editUsuario(null);
 $('#btnVerVales').onclick=()=>show('vales'); $('#btnVerCat').onclick=()=>show('catalogo');
 function subtabs(sel, prefix){ $$(sel+' button').forEach(b=>b.onclick=()=>{ $$(sel+' button').forEach(x=>x.setAttribute('aria-selected', x===b)); $$(sel+' button').forEach(x=>$('#'+prefix+x.dataset.s).hidden = x!==b); }); }
 subtabs('#cpTabs','cp-'); subtabs('#ktTabs','kt-');
@@ -1052,17 +1155,19 @@ $('#mmAmb').onchange=renderMM; $('#mmBuscar').oninput=renderMM; $('#kBuscar').on
 $('#btnSync').onclick=async()=>{ if(!DB[T.mov]) return; const n=await flushQueue(); await reload(); toast(n?n+' vale(s) pendientes enviados.':'Datos actualizados.','ok'); };
 $('#btnMenu').onclick=()=>{
   const s=document.createElement('div'); s.className='sheet';
-  s.innerHTML=`<div class="in"><h3>Configuración</h3><p class="note">${Store===DemoStore?'Modo demostración (datos de ejemplo en este equipo).':'Conectado como '+esc(USER.email)+' · '+esc(CFG.fileName||'')}</p><p class="note">Versión ${APP_VERSION}</p><div class="actions" style="flex-direction:column"><button class="btn" data-a="cat">Catálogo y stock</button><button class="btn" data-a="cfg">Cambiar conexión o archivo</button>${Store===DemoStore?'<button class="btn" data-a="reset">Reiniciar datos de ejemplo</button>':'<button class="btn" data-a="out">Cerrar sesión</button>'}<button class="btn ghost" data-a="x">Cerrar</button></div></div>`;
+  s.innerHTML=`<div class="in"><h3>Configuración</h3><p class="note">${Store===DemoStore?'Modo demostración (datos de ejemplo en este equipo).':'Conectado como '+esc(USER.email)+' · '+esc(CFG.fileName||'')}</p><p class="note">Rol: <b>${esc(ME?ME.rol:'—')}</b>${ME&&ME.obras!=='TODAS'?' · '+esc(ME.obras.join(', ')):''} · Versión ${APP_VERSION}</p><div class="actions" style="flex-direction:column">${can('usuarios')?'<button class="btn pri" data-a="usr">Usuarios y permisos</button>':''}<button class="btn" data-a="cat">Catálogo y stock</button>${Store===DemoStore?'<select id="demoRol" class="btn" style="text-align:center">'+Object.keys(ROLDEF).map(k=>`<option ${ME&&ME.rol===k?'selected':''}>${k}</option>`).join('')+'</select>':''}<button class="btn" data-a="cfg">Cambiar conexión o archivo</button>${Store===DemoStore?'<button class="btn" data-a="reset">Reiniciar datos de ejemplo</button>':'<button class="btn" data-a="out">Cerrar sesión</button>'}<button class="btn ghost" data-a="x">Cerrar</button></div></div>`;
   s.onclick=async e=>{ const a=e.target.dataset.a; if(e.target===s||a==='x'){ s.remove(); return; }
+    if(a==='usr'){ s.remove(); show('usuarios'); }
     if(a==='cat'){ s.remove(); show('catalogo'); }
     if(a==='cfg'){ s.remove(); ls.set('ga_mode',''); show('setup'); }
     if(a==='reset'){ localStorage.removeItem(DemoStore.key); s.remove(); await reload(); toast('Datos de ejemplo reiniciados.','ok'); }
     if(a==='out'){ ls.set('ga_mode',''); s.remove(); await msalApp.logoutRedirect({account}); } };
   document.body.appendChild(s);
+  const dr = s.querySelector('#demoRol'); if (dr) dr.onclick = e => e.stopPropagation(), dr.onchange = async()=>{ ls.set('ga_demo_rol', dr.value); s.remove(); await resolveMe(); renderAll(); resetVale(); show('inicio'); toast('Viendo la app como: '+dr.value,'ok'); };
 };
 
 /* ---------------- Arranque ---------------- */
-async function startDemo(){ Store=DemoStore; USER={name:'Usuario de prueba', email:''}; ls.set('ga_mode','demo'); $('#hdrSub').textContent='Modo demostración'; await reload(); resetVale(); show('inicio'); }
+async function startDemo(){ Store=DemoStore; USER={name:'Usuario de prueba', email:''}; ls.set('ga_mode','demo'); await reload(); await resolveMe(); renderAll(); resetVale(); show('inicio'); }
 async function startGraph(){
   if (!window.msal){ throw new Error('No cargó el inicio de sesión de Microsoft. Revisa la conexión.'); }
   msalApp = new msal.PublicClientApplication({ auth:{ clientId:CFG.clientId, authority:'https://login.microsoftonline.com/'+CFG.tenantId, redirectUri: location.origin+location.pathname }, cache:{ cacheLocation:'localStorage' } });
@@ -1075,10 +1180,14 @@ async function startGraph(){
   USER = { name: account.name||'', email: account.username||'' };
   if (!CFG.itemId || CFG.link !== CFG.resolvedLink){ setStatus('Abriendo el archivo de Excel…'); Object.assign(CFG, await GraphStore.resolve(CFG.link), {resolvedLink:CFG.link}); ls.set('ga_cfg', CFG); }
   setStatus('Revisando tablas…'); await GraphStore.ensureTables();
-  ls.set('ga_mode','graph'); $('#hdrSub').textContent=CFG.fileName||'Control de herramienta por obra';
-  await reload(); await flushQueue(); resetVale(); show('inicio');
+  ls.set('ga_mode','graph');
+  await reload(); await resolveMe();
+  if (!ME){ $('#naMail').textContent = USER.email; show('noacc'); setStatus('Sin permisos en la app','off'); return; }
+  renderAll(); await flushQueue(); resetVale(); show('inicio');
 }
 $('#btnDemo').onclick=startDemo;
+$('#naRetry').onclick=async()=>{ await reload(); await resolveMe(); if (ME){ renderAll(); resetVale(); show('inicio'); } else toast('Tu cuenta aún no tiene acceso.','bad'); };
+$('#naOut').onclick=async()=>{ ls.set('ga_mode',''); await msalApp.logoutRedirect({account}); };
 $('#btnConnect').onclick=async()=>{
   CFG.clientId=PRESET.clientId||$('#cfgClient').value.trim(); CFG.tenantId=PRESET.tenantId||$('#cfgTenant').value.trim(); CFG.link=PRESET.link||$('#cfgLink').value.trim();
   if(!CFG.clientId||!CFG.tenantId||!CFG.link){ $('#setupMsg').innerHTML='<p class="note" style="color:var(--red)">Completa los tres campos.</p>'; return; }
