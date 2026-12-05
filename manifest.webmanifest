@@ -1,25 +1,32 @@
 {
-  "name": "Control de Herramienta · Grupo Aztlán",
-  "short_name": "Herramienta GA",
-  "description": "Vales de salida y retorno, faltantes por obra, compras y catálogo de herramienta.",
+  "name": "Producción/Residentes",
+  "short_name": "Producción/Residentes",
+  "description": "Grupo Aztlán: control de herramienta y equipo (altas/bajas) y mantenimiento de unidades.",
   "lang": "es-MX",
+  "id": "./index.html",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#F3F5F8",
-  "theme_color": "#274684",
+  "theme_color": "#1D3566",
   "icons": [
     {
-      "src": "icon-192.png",
+      "src": "icon-pr-192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "icon-512.png",
+      "src": "icon-pr-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "icon-pr-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

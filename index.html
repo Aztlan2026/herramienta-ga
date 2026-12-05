@@ -6,11 +6,11 @@
 <meta name="theme-color" content="#1D3566">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Herramienta GA">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
-<title>Control de Herramienta · Grupo Aztlán</title>
+<meta name="apple-mobile-web-app-title" content="Producción/Residentes">
+<link rel="manifest" href="manifest.webmanifest?v=2">
+<link rel="icon" href="icon-pr-192.png">
+<link rel="apple-touch-icon" href="icon-pr-180.png">
+<title>Producción/Residentes · Grupo Aztlán</title>
 <style>
 :root{
   --navy:#1D3566; --blue:#274684; --blue-2:#3B5FA8; --blue-soft:#E8EEF8;
@@ -455,7 +455,7 @@ nav.tabs button.cta[aria-selected="true"]{color:var(--red)}
    Control de Herramienta · Grupo Aztlán
    Base de datos: libro de Excel en OneDrive/SharePoint (Microsoft Graph)
    ========================================================= */
-const APP_VERSION = '2.1.0';
+const APP_VERSION = '2.1.1';
 /* ====== CONFIGURACIÓN DE LA EMPRESA (la llena TI una sola vez) ======
    Si se llenan estos tres datos, el personal solo toca «Entrar con Microsoft 365». */
 const PRESET = {
@@ -1465,11 +1465,11 @@ function editSrv(s, terminar){
     ...(terminar ? [{k:'FechaTermino', l:'Fecha de término', type:'date', v:today()}] : []),
     {k:'Lectura', l:medL(u)==='hrs'?'Horómetro':'Kilometraje', type:'number', v:num(s.Lectura)||num(u?.Lectura)||''}, {k:'Proveedor', l:'Proveedor o taller', v:s.Proveedor, list:'dlProv'},
     {k:'CostoManoObra', l:'Mano de obra $', type:'number', v:num(s.CostoManoObra)||''}, {k:'CostoRefacciones', l:'Refacciones $', type:'number', v:num(s.CostoRefacciones)||''}, {k:'Factura', l:'Factura / ticket', v:s.Factura},
-    {k:'Ejecuto', l:'Realizó el trabajo (técnico o mecánico)', v:metaDe(s).ejecuto||''}, {k:'Apta', l:'Resultado: ¿la unidad queda apta para operar?', type:'select', opts:['Sí','Con restricciones','No (fuera de servicio)'], v:metaDe(s).apta||'Sí'},
+    {k:'Reporto', l:'Reportó (nombre de quien reporta)', v:nomRep(s)}, {k:'Ejecuto', l:'Realizó el trabajo (técnico o mecánico)', v:metaDe(s).ejecuto||''}, {k:'Apta', l:'Resultado: ¿la unidad queda apta para operar?', type:'select', opts:['Sí','Con restricciones','No (fuera de servicio)'], v:metaDe(s).apta||'Sí'},
     {k:'Nota', l:'Actividad realizada / observaciones', type:'textarea', v:s.Nota}
   ], async v => {
     const meta = {...metaDe(s), ejecuto:up(v.Ejecuto), apta:v.Apta};
-    const mo=num(v.CostoManoObra), rf=num(v.CostoRefacciones), obj = {Concepto:v.Concepto, Tipo:v.Tipo, Lectura:num(v.Lectura)||'', Proveedor:up(v.Proveedor), CostoManoObra:mo||'', CostoRefacciones:rf||'', CostoTotal:(mo+rf)||'', Factura:v.Factura, Nota:v.Nota, Evidencia:metaStr(meta)};
+    const mo=num(v.CostoManoObra), rf=num(v.CostoRefacciones), obj = {Concepto:v.Concepto, Tipo:v.Tipo, Lectura:num(v.Lectura)||'', Proveedor:up(v.Proveedor), CostoManoObra:mo||'', CostoRefacciones:rf||'', CostoTotal:(mo+rf)||'', Factura:v.Factura, Nota:v.Nota, Evidencia:metaStr(meta), Reporto: up(v.Reporto) || s.Reporto};
     if (terminar){ if (!v.FechaTermino){ toast('Indica la fecha de término.','bad'); return false; } obj.FechaTermino = toSerial(v.FechaTermino); if (!toISO(s.FechaInicio)) obj.FechaInicio = obj.FechaTermino; }
     if (terminar) await cambiaEst(s, 'Terminado', obj); else { await Store.patch(T.vs, s, obj); await reload(); toast('Servicio actualizado.','ok'); show('vservicios'); }
     if (num(v.Lectura) && u && num(v.Lectura) > num(u.Lectura)){ DB[T.vu] = await Store.load(T.vu); await Store.patch(T.vu, unidad(u.Unidad), {Lectura:num(v.Lectura), FechaLectura:toSerial(today())}); await reload(); }
@@ -1533,6 +1533,7 @@ async function imgParaPdf(f){
   const c = document.createElement('canvas'); c.width = Math.round(bmp.width*k); c.height = Math.round(bmp.height*k); c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
   return {data: c.toDataURL('image/jpeg', .78), w: c.width, h: c.height};
 }
+const nomRep = s => /^(BIT[AÁ]CORA|FLOTILLA)/i.test(String(s.Reporto||'')) ? '' : (s.Reporto||'');
 function periodicidad(s){
   const c = up(s.Concepto), u = unidad(s.Unidad);
   const pl = PLN().find(p=>up(p.Unidad)===up(s.Unidad) && (c.includes(up(p.Concepto)) || up(p.Concepto).includes(c)));
@@ -1552,7 +1553,7 @@ async function pdfBitacora(s){ if (!needPdf()) return; const u = unidad(s.Unidad
   y = sec('3. ACTIVIDAD REALIZADA', y);
   doc.setFontSize(9.2); doc.setTextColor(22,32,46); const txt = doc.splitTextToSize((me.falla && me.falla!==s.Nota ? 'Falla reportada: '+me.falla+'\n\nTrabajo realizado: ' : '') + (s.Nota || 'Sin descripción registrada.'), W-2*M-8); for (const ln of txt){ if (y > H-70){ doc.addPage(); P.head(); y = 96; } doc.text(ln, M+4, y+8); y += 12; } y += 8;
   y = sec('4. RESPONSABLES', y);
-  y = kvt([['Reportó', s.Reporto||'—', 'Realizó', me.ejecuto || '—'], ['Proveedor o taller', s.Proveedor||'—', 'Responsable de mantenimiento', s.Responsable||'—']], y);
+  y = kvt([['Reportó', nomRep(s)||'—', 'Realizó', me.ejecuto || '—'], ['Proveedor o taller', s.Proveedor||'—', 'Responsable de mantenimiento', s.Responsable||'—']], y);
   y = sec('5. REFACCIONES, COSTOS Y RESULTADO', y);
   y = kvt([['Mano de obra', mxn(s.CostoManoObra), 'Refacciones', mxn(s.CostoRefacciones)], ['Total', mxn(s.CostoTotal), 'Factura / ticket', s.Factura||'—'], ['Unidad apta para operar', {content: me.apta || (s.Estatus==='Terminado' ? 'Sí' : 'Pendiente: servicio no terminado'), colSpan:3, styles:{fontStyle:'bold', textColor: /^No/.test(me.apta||'') ? [218,37,28] : [22,32,46]}}]], y);
   const fotos = me.fotos.filter(f=>!f.pdf);
@@ -1572,7 +1573,7 @@ async function pdfBitacora(s){ if (!needPdf()) return; const u = unidad(s.Unidad
   }
   if (y > H-150){ doc.addPage(); P.head(); y = 110; }
   doc.setFontSize(7.6); doc.setTextColor(100); doc.text(doc.splitTextToSize('Registro de la revisión y mantenimiento de la maquinaria conforme al programa específico de la empresa (NOM-006-STPS-2023, numerales 5.10 y 7.1: unidad e identificación, actividad realizada, periodicidad, tipo de revisión o mantenimiento, fechas de ejecución y responsable; NOM-004-STPS-1999). Imprimir, firmar y anexar a la bitácora de la unidad; el registro electrónico se conserva en SharePoint.', W-2*M), M, y+6);
-  P.firmas(y+80, ['Realizó (técnico / taller)', 'Responsable de mantenimiento', 'Recibe la unidad (operador)']); P.foot();
+  P.firmasN(y+95, [['Reportó', nomRep(s)], ['Realizó (técnico / taller)', me.ejecuto || s.Proveedor], ['Responsable de mantenimiento', s.Responsable], ['Recibe la unidad (operador)', '']]); P.foot();
   await sharePdf(doc, 'Bitacora_'+String(s.Folio).replace(/[^\w-]+/g,'_')+'.pdf');
 }
 /* ----- Reportes ----- */
@@ -1643,7 +1644,7 @@ async function pdfOrden(s){ if (!needPdf()) return; const u = unidad(s.Unidad) |
   doc.autoTable({startY:128, margin:{left:M,right:M}, theme:'plain', body:kv, styles:{fontSize:9.5,cellPadding:4}, columnStyles:{0:{fontStyle:'bold',textColor:[74,86,104],cellWidth:140}}});
   doc.autoTable({startY:doc.lastAutoTable.finalY+10, margin:{left:M,right:M}, ...tStyle, styles:{...tStyle.styles,fontSize:9.5}, head:[['Concepto de costo','Importe']], body:[['Mano de obra', mxn(s.CostoManoObra)], ['Refacciones', mxn(s.CostoRefacciones)], ['TOTAL', mxn(s.CostoTotal)]], columnStyles:{1:{halign:'right'}}, didParseCell:c=>{ if (c.section==='body' && c.row.index===2) c.cell.styles.fontStyle='bold'; } });
   let y = doc.lastAutoTable.finalY + 18; if (s.Nota){ doc.setFontSize(9.5); doc.setTextColor(22,32,46); const t = doc.splitTextToSize('Trabajo realizado / observaciones: '+s.Nota, W-2*M); doc.text(t, M, y); y += t.length*12 + 6; }
-  P.firmas(y+70, ['Reportó / operador','Mantenimiento','Autoriza (administración)']); P.foot();
+  P.firmasN(y+85, [['Reportó', nomRep(s)], ['Realizó (técnico / taller)', metaDe(s).ejecuto || s.Proveedor], ['Responsable de mantenimiento', s.Responsable], ['Autoriza (administración)', '']]); P.foot();
   await sharePdf(doc, 'Orden_'+s.Folio+'.pdf');
 }
 async function pdfExpediente(u){ if (!needPdf()) return; const anio = today().slice(0,4), g = gastoUnidad(u.Unidad, anio+'-01-01', today());
@@ -1701,7 +1702,8 @@ function pdfBase(titulo, folio, modulo){
   const head = () => { doc.setFillColor(29,53,102); doc.rect(0,0,W,70,'F'); doc.setFillColor(218,37,28); doc.rect(0,70,W,4,'F'); pdfLogo(doc,M,14,42); doc.setTextColor(255); doc.setFont('helvetica','bold'); doc.setFontSize(10); doc.text(titulo,W-M,30,{align:'right'}); doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.text('Folio: '+folio,W-M,45,{align:'right'}); doc.text('Fecha: '+fmtD(today()),W-M,58,{align:'right'}); };
   const foot = () => { const n=doc.getNumberOfPages(); for(let i=1;i<=n;i++){ doc.setPage(i); doc.setDrawColor(218,37,28); doc.line(M,H-34,W-M,H-34); doc.setFontSize(7.5); doc.setTextColor(110); doc.text('Grupo Aztlán · '+(modulo||(/MANTEN|SERVICIO|UNIDAD|GASTOS|BITÁCORA/.test(titulo)?'Mantenimiento de unidades':'Control de herramienta')),M,H-22); doc.text(`${folio} · Página ${i} de ${n}`,W-M,H-22,{align:'right'}); } };
   const firmas = (y, labels) => { if(y>H-90){ doc.addPage(); head(); y=130; } const sw=(W-2*M-40)/3; doc.setTextColor(20); doc.setDrawColor(60); labels.forEach((t,i)=>{ const x=M+i*(sw+20); doc.line(x,y,x+sw,y); doc.setFontSize(8); doc.text(t,x+sw/2,y+12,{align:'center'}); }); };
-  return {doc, W, H, M, head, foot, firmas};
+  const firmasN = (y, items) => { const n=items.length, gap=14, sw=(W-2*M-gap*(n-1))/n; if(y>H-100){ doc.addPage(); head(); y=140; } doc.setDrawColor(60); items.forEach(([lab,nom],i)=>{ const x=M+i*(sw+gap); doc.setTextColor(22,32,46); doc.setFont('helvetica','bold'); doc.setFontSize(8); if(nom) doc.text(doc.splitTextToSize(String(nom).toUpperCase(), sw-4).slice(0,2), x+sw/2, y-14, {align:'center'}); doc.setFont('helvetica','normal'); doc.line(x,y,x+sw,y); doc.setFontSize(7.5); doc.setTextColor(60); doc.text(doc.splitTextToSize(lab, sw), x+sw/2, y+11, {align:'center'}); doc.setFontSize(6.8); doc.setTextColor(120); doc.text('Nombre y firma', x+sw/2, y+30, {align:'center'}); }); };
+  return {doc, W, H, M, head, foot, firmas, firmasN};
 }
 $('#btnPdfF').onclick=async()=>{
   const o=curObra(); if(!o.falt.length){ toast('Esta obra no tiene faltantes.','bad'); return; }
