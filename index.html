@@ -403,7 +403,7 @@ function setStatus(txt, state){ $('#status').textContent=txt; $('#dot').classNam
 /* ---------------- Usuarios, roles y permisos ---------------- */
 const ROLDEF = {
   'Administrador': {caps:['ver','solicitar','surtir','retorno','inventario','cancelar','compras','usuarios'], cls:'red', desc:'Todo, incluida la administración de usuarios y permisos.'},
-  'Almacén': {caps:['ver','solicitar','surtir','retorno','inventario','cancelar','compras'], cls:'blue', desc:'Surte solicitudes, registra salidas y retornos, ajusta existencias, da de alta materiales y obras, y define mínimos y máximos.'},
+  'Almacén': {caps:['ver','solicitar','surtir','retorno','inventario','cancelar','compras'], cls:'blue', desc:'Revisa existencias, hace requerimientos (solicitudes y requisición de compra), surte solicitudes, registra salidas y retornos, ajusta existencias, da de alta materiales y obras, y define mínimos y máximos.'},
   'Solicitante': {caps:['ver','solicitar'], cls:'amber', desc:'Residente, encargado o jefe de taller. Envía requerimientos de sus obras o talleres, consulta sus vales y faltantes y cancela sus propias solicitudes pendientes.'},
   'Compras': {caps:['ver','compras'], cls:'green', desc:'Consulta existencias y genera la requisición de compra.'},
   'Consulta': {caps:['ver'], cls:'gray', desc:'Solo consulta y descarga de PDF. No puede capturar ni modificar.'}
