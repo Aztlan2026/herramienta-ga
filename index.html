@@ -97,7 +97,7 @@ p.vs{margin:0 0 14px;color:var(--ink-2);font-size:13px}
 .line .x{border:0;background:#F1F3F6;width:32px;height:32px;border-radius:8px;color:var(--ink-2);cursor:pointer}
 .addrow{display:grid;grid-template-columns:1fr 84px;gap:10px;align-items:end}
 .hint{font-size:12px;color:var(--ink-3);margin-top:-6px;margin-bottom:10px}
-.photo{border:1.5px dashed #B8C2D0;border-radius:12px;padding:14px;text-align:center;color:var(--ink-2);cursor:pointer;background:#FAFBFC}
+.photo{display:block;border:1.5px dashed #B8C2D0;border-radius:12px;padding:14px;text-align:center;color:var(--ink-2);cursor:pointer;background:#FAFBFC}
 .photo img{max-width:100%;max-height:220px;border-radius:8px;display:block;margin:0 auto 8px}
 .search{position:relative;margin-bottom:12px}
 .search input{width:100%;border:1px solid #CBD2DC;border-radius:10px;padding:11px 12px 11px 38px;font-size:16px;background:#fff}
@@ -134,6 +134,18 @@ nav.tabs button.cta[aria-selected="true"]{color:var(--red)}
 .sheet{position:fixed;inset:0;z-index:50;background:rgba(16,24,40,.45);display:flex;align-items:flex-end}
 .sheet .in{background:#fff;width:100%;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));max-height:85vh;overflow:auto}
 .sheet h3{margin:0 0 12px;font-size:17px}
+.sigs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sig{border:1.5px solid var(--line);border-radius:10px;padding:10px;background:#FAFBFC;cursor:pointer;min-height:112px;display:flex;flex-direction:column;justify-content:space-between;gap:4px}
+.sig.req{border-color:#EDB3AF;background:#FFF8F7}
+.sig.done{border-color:var(--green);background:#fff}
+.sig img{width:100%;height:52px;object-fit:contain}
+.sig .r{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--ink-2);text-transform:uppercase}
+.sig .n{font-size:12.5px;color:var(--ink-3);overflow-wrap:anywhere}
+.sig .e{font-size:13px;color:var(--blue);font-weight:600}
+.pad{width:100%;height:230px;border:1.5px dashed #B8C2D0;border-radius:12px;background:#fff;touch-action:none;display:block}
+.lsel{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.lsel select{border:1px solid #CBD2DC;border-radius:8px;padding:5px 6px;font-size:14px;background:#fff}
+.done-ic{width:56px;height:56px;border-radius:50%;background:var(--green-soft);color:var(--green);display:grid;place-items:center;margin:0 auto 10px}
 @media (min-width:760px){main{padding-top:22px}.kpis{grid-template-columns:repeat(4,1fr)}}
 </style>
 </head>
@@ -186,7 +198,11 @@ nav.tabs button.cta[aria-selected="true"]{color:var(--red)}
         <div class="f"><label for="vFolio">Folio</label><input id="vFolio" readonly></div>
       </div>
       <div class="f"><label for="vObra">Obra</label><input id="vObra" list="dlObras" placeholder="Selecciona la obra" autocomplete="off"></div>
-      <div class="f"><label for="vResp">Responsable que recibe o entrega</label><input id="vResp" list="dlResp" placeholder="Nombre completo" autocomplete="off"></div>
+      <div class="f"><label for="vResp">Encargado de obra (recibe o entrega)</label><input id="vResp" list="dlResp" placeholder="Nombre completo" autocomplete="off"></div>
+      <div class="row2">
+        <div class="f"><label for="vResi">Residente</label><input id="vResi" list="dlResi" placeholder="Ing. de la obra" autocomplete="off"></div>
+        <div class="f"><label for="vChofer">Chofer (opcional)</label><input id="vChofer" list="dlResp" placeholder="Quien transporta" autocomplete="off"></div>
+      </div>
     </div>
     <div class="card">
       <h3>Herramienta <small id="linesN">0 renglones</small></h3>
@@ -199,7 +215,12 @@ nav.tabs button.cta[aria-selected="true"]{color:var(--red)}
       <div id="lines" style="margin-top:8px"></div>
     </div>
     <div class="card">
-      <h3>Foto del vale firmado</h3>
+      <h3>Firmas <small id="sigN"></small></h3>
+      <p class="note" style="margin:-4px 0 10px" id="sigHint"></p>
+      <div class="sigs" id="sigs"></div>
+    </div>
+    <div class="card">
+      <h3>Foto de la herramienta (opcional)</h3>
       <label class="photo" id="photoBox"><input type="file" id="vFoto" accept="image/*" capture="environment" hidden><span id="photoTxt">Toca para tomar la foto</span></label>
       <div class="f" style="margin:12px 0 0"><label for="vNota">Nota</label><textarea id="vNota" rows="2" placeholder="Condición de la herramienta, observaciones"></textarea></div>
     </div>
@@ -272,7 +293,7 @@ nav.tabs button.cta[aria-selected="true"]{color:var(--red)}
   <button data-v="catalogo" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7l9-4 9 4-9 4z"/><path d="M3 12l9 4 9-4M3 17l9 4 9-4"/></svg>Catálogo</button>
 </nav>
 <div id="toast"></div>
-<datalist id="dlObras"></datalist><datalist id="dlResp"></datalist><datalist id="dlMat"></datalist><datalist id="dlCats"></datalist>
+<datalist id="dlObras"></datalist><datalist id="dlResi"></datalist><datalist id="dlResp"></datalist><datalist id="dlMat"></datalist><datalist id="dlCats"></datalist>
 
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.39.0/lib/msal-browser.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -283,7 +304,7 @@ nav.tabs button.cta[aria-selected="true"]{color:var(--red)}
    Control de Herramienta · Grupo Aztlán
    Base de datos: libro de Excel en OneDrive/SharePoint (Microsoft Graph)
    ========================================================= */
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 /* ====== CONFIGURACIÓN DE LA EMPRESA (la llena TI una sola vez) ======
    Si se llenan estos tres datos, el personal solo toca «Entrar con Microsoft 365». */
 const PRESET = {
@@ -386,8 +407,8 @@ const GraphStore = {
     const next = h.map((c,i) => (c in obj) ? obj[c] : vals[i]);
     await this.g(this.wb(`/tables/${encodeURIComponent(name)}/rows/itemAt(index=${row._i})`), {method:'PATCH', body:JSON.stringify({values:[next]})});
   },
-  async upload(blob, fileName){
-    const path = `/drives/${CFG.driveId}/items/${CFG.parentId}:/Evidencias%20herramienta/${encodeURIComponent(fileName)}:/content`;
+  async upload(blob, fileName, folder='Evidencias herramienta'){
+    const path = `/drives/${CFG.driveId}/items/${CFG.parentId}:/${encodeURIComponent(folder)}/${encodeURIComponent(fileName)}:/content`;
     const it = await this.g(path, {method:'PUT', body:blob, headers:{'Content-Type':blob.type||'image/jpeg'}});
     return it.webUrl;
   }
@@ -453,6 +474,7 @@ async function flushQueue(){
     const job = QUEUE[0];
     try {
       if (job.photo){ const url = await Store.upload(dataUrlToBlob(job.photo.data), job.photo.name); job.ev.URL = url; await Store.add(T.ev, [job.ev]); delete job.photo; }
+      while (job.files && job.files.length){ const f = job.files[0]; f.ev.URL = await Store.upload(dataUrlToBlob(f.data), f.name, f.folder); await Store.add(T.ev, [f.ev]); job.files.shift(); ls.set('ga_queue', QUEUE); }
       await Store.add(job.table, job.rows);
       QUEUE.shift(); n++; ls.set('ga_queue', QUEUE);
     } catch(e){ break; }
@@ -509,6 +531,7 @@ function renderAll(){ fillLists(); renderInicio(); renderFaltantes(); renderComp
 function fillLists(){
   $('#dlObras').innerHTML = obraNames().map(n=>`<option value="${esc(n)}">`).join('');
   $('#dlResp').innerHTML = [...new Set(DB[T.mov].rows.map(r=>up(r.Responsable)).filter(Boolean))].sort().map(n=>`<option value="${esc(n)}">`).join('');
+  $('#dlResi').innerHTML = $('#dlResp').innerHTML;
   $('#dlMat').innerHTML = [...MAT.values()].map(m=>`<option value="${esc(matLabel(m))}">`).join('');
   $('#dlCats').innerHTML = [...new Set(DB[T.mat].rows.map(r=>r.Categoria).filter(Boolean))].sort().map(c=>`<option value="${esc(c)}">`).join('');
   const fo=$('#fObra'), cur=fo.value; const conF=OB.filter(o=>o.unidades>0);
@@ -605,26 +628,70 @@ function renderCatalogo(){
 }
 
 /* ---------------- Vale ---------------- */
-let tipo = 'Salida', LINES = [], PHOTO = null;
+let tipo = 'Salida', LINES = [], PHOTO = null, SIGS = {};
+const UNIDADES = ['PZA','JGO','ML','M','KG','LT','ROLLO','CAJA'];
+const ESTADOS = ['BUENO','REGULAR','DAÑADO','INCOMPLETO'];
+const ROLES = {
+  Salida: [{k:'ALMACEN',t:'Almacén'},{k:'TALLER',t:'Taller'},{k:'JEFE',t:'Jefe de área'},{k:'RESIDENTE',t:'Residente',req:true}],
+  Retorno:[{k:'ENCARGADO',t:'Encargado de obra'},{k:'TALLER',t:'Taller'},{k:'CHOFER',t:'Chofer'},{k:'RESIDENTE',t:'Residente'}]
+};
+function defName(k){ return k==='RESIDENTE'?up($('#vResi').value) : k==='ENCARGADO'?up($('#vResp').value) : k==='CHOFER'?up($('#vChofer').value) : (k==='TALLER'||k==='ALMACEN')?up(USER.name) : ''; }
+function renderSigs(){
+  const roles = ROLES[tipo];
+  $('#sigs').innerHTML = roles.map(r=>{ const sg=SIGS[r.k]; return `<div class="sig ${sg?'done':r.req?'req':''}" data-k="${r.k}"><div class="r">${r.t}${r.req?' *':''}</div>${sg?`<img src="${sg.data}" alt="Firma de ${esc(r.t)}"><div class="n">${esc(sg.name)}</div>`:`<div class="e">Tocar para firmar</div><div class="n">${esc(defName(r.k))}</div>`}</div>`; }).join('');
+  $('#sigN').textContent = roles.filter(r=>SIGS[r.k]).length+' de '+roles.length;
+  $('#sigHint').textContent = tipo==='Salida' ? 'La firma del residente es obligatoria para registrar la salida.' : 'Se requiere la firma del encargado de obra o del residente.';
+  $$('#sigs .sig').forEach(d=>d.onclick=()=>openPad(d.dataset.k));
+}
+function trimSig(c){
+  const g=c.getContext('2d'), w=c.width, h=c.height, d=g.getImageData(0,0,w,h).data; let x0=w,y0=h,x1=0,y1=0;
+  for(let yy=0;yy<h;yy+=2) for(let xx=0;xx<w;xx+=2){ if(d[(yy*w+xx)*4+3]>0){ if(xx<x0)x0=xx; if(xx>x1)x1=xx; if(yy<y0)y0=yy; if(yy>y1)y1=yy; } }
+  if (x1<=x0) return c.toDataURL('image/png');
+  const p=12; x0=Math.max(0,x0-p); y0=Math.max(0,y0-p); x1=Math.min(w,x1+p); y1=Math.min(h,y1+p);
+  const o=document.createElement('canvas'); o.width=x1-x0; o.height=y1-y0; o.getContext('2d').drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height); return o.toDataURL('image/png');
+}
+function openPad(k){
+  const r = ROLES[tipo].find(x=>x.k===k);
+  const sh = document.createElement('div'); sh.className='sheet';
+  sh.innerHTML = `<div class="in"><h3>Firma · ${esc(r.t)}</h3><div class="f"><label for="padName">Nombre de quien firma</label><input id="padName" value="${esc(SIGS[k]?.name||defName(k))}" autocomplete="off"></div><canvas class="pad" id="pad" aria-label="Recuadro de firma"></canvas><p class="note" style="margin:6px 0 12px">Firme con el dedo dentro del recuadro.</p><div class="actions"><button class="btn" data-a="clr">Limpiar</button><button class="btn pri" data-a="ok">Guardar firma</button></div><div class="actions" style="margin-top:8px"><button class="btn ghost" data-a="x">Cancelar</button>${SIGS[k]?'<button class="btn" data-a="del">Quitar firma</button>':''}</div></div>`;
+  document.body.appendChild(sh);
+  const c = sh.querySelector('#pad'), dpr = window.devicePixelRatio||1, b = c.getBoundingClientRect();
+  c.width = Math.round(b.width*dpr); c.height = Math.round(b.height*dpr);
+  const g = c.getContext('2d'); g.scale(dpr,dpr); g.lineWidth=2.4; g.lineCap='round'; g.lineJoin='round'; g.strokeStyle='#0B1F4D'; g.fillStyle='#0B1F4D';
+  let drawing=false, inked=false, last=null;
+  const pt = e => { const q=c.getBoundingClientRect(); return [e.clientX-q.left, e.clientY-q.top]; };
+  c.onpointerdown = e => { e.preventDefault(); drawing=true; try{ c.setPointerCapture(e.pointerId); }catch(_){} last=pt(e); g.beginPath(); g.arc(last[0],last[1],1.2,0,7); g.fill(); inked=true; };
+  c.onpointermove = e => { if(!drawing) return; const p=pt(e); g.beginPath(); g.moveTo(last[0],last[1]); g.lineTo(p[0],p[1]); g.stroke(); last=p; inked=true; };
+  c.onpointerup = c.onpointercancel = () => { drawing=false; };
+  sh.onclick = e => { const a=e.target.dataset.a; if(e.target===sh||a==='x'){ sh.remove(); return; }
+    if(a==='clr'){ g.clearRect(0,0,c.width,c.height); inked=false; }
+    if(a==='del'){ delete SIGS[k]; sh.remove(); renderSigs(); }
+    if(a==='ok'){ const name=up(sh.querySelector('#padName').value); if(!inked){ toast('Falta la firma.','bad'); return; } if(!name){ toast('Escribe el nombre de quien firma.','bad'); return; }
+      SIGS[k] = {name, data:trimSig(c), at:new Date().toISOString()}; sh.remove(); renderSigs(); }
+  };
+}
+['#vResi','#vResp','#vChofer'].forEach(id=>$(id).addEventListener('input', renderSigs));
 const newFolio = () => { const d=new Date(), p=n=>String(n).padStart(2,'0'); return `V-${String(d.getFullYear()).slice(2)}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; };
-function resetVale(){ LINES=[]; PHOTO=null; $('#vFecha').value=today(); $('#vFolio').value=newFolio(); $('#vNota').value=''; $('#photoTxt').innerHTML='Toca para tomar la foto'; renderLines(); }
-function setTipo(v){ tipo=v; $$('#segTipo button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.v===v)); $('#segTipo').classList.toggle('ret', v==='Retorno'); $('#btnLoadPend').hidden = v!=='Retorno'; renderLines(); }
+function resetVale(){ LINES=[]; PHOTO=null; SIGS={}; renderSigs(); $('#vFecha').value=today(); $('#vFolio').value=newFolio(); $('#vNota').value=''; $('#photoTxt').innerHTML='Toca para tomar la foto'; renderLines(); }
+function setTipo(v){ tipo=v; $$('#segTipo button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.v===v)); $('#segTipo').classList.toggle('ret', v==='Retorno'); $('#btnLoadPend').hidden = v!=='Retorno'; renderLines(); renderSigs(); }
 $$('#segTipo button').forEach(b=>b.onclick=()=>setTipo(b.dataset.v));
 function matHint(){ const m=pickMat($('#vMat').value), o=$('#vObra').value; $('#matHint').innerHTML = m ? `<span class="code">${esc(m.Codigo)}</span> · en taller ${enTaller(m)}${o?' · en esta obra '+saldoEn(o,m.Codigo):''}` : ''; }
-$('#vMat').oninput=matHint; $('#vObra').oninput=()=>{ matHint(); renderLines(); };
+$('#vMat').oninput=matHint; $('#vObra').oninput=()=>{ const r=ls.get('ga_resi',{})[up($('#vObra').value)]; if(r && !$('#vResi').value){ $('#vResi').value=r; renderSigs(); } matHint(); renderLines(); };
 $('#btnAddLine').onclick=()=>{
   const m = pickMat($('#vMat').value), q = parseInt($('#vCant').value,10);
   if (!m){ toast('Elige un material del catálogo.','bad'); return; }
   if (!(q>0)){ toast('La cantidad debe ser mayor a cero.','bad'); return; }
-  const ex = LINES.find(l=>l.codigo===m.Codigo); if (ex) ex.cant += q; else LINES.push({codigo:m.Codigo, material:m.Descripcion, cat:m.Categoria, cant:q});
+  const ex = LINES.find(l=>l.codigo===m.Codigo); if (ex) ex.cant += q; else LINES.push({codigo:m.Codigo, material:m.Descripcion, cat:m.Categoria, cant:q, unidad:'PZA', estado:'BUENO'});
   $('#vMat').value=''; $('#vCant').value=1; $('#matHint').innerHTML=''; renderLines(); $('#vMat').focus();
 };
-$('#btnLoadPend').onclick=()=>{ const o=OB.find(x=>x.obra===up($('#vObra').value)); if(!o||!o.falt.length){ toast('Esa obra no tiene faltantes.','bad'); return; } LINES=o.falt.map(r=>({codigo:r.codigo, material:r.material, cat:r.cat, cant:r.saldo})); renderLines(); toast('Se cargaron '+LINES.length+' renglones. Ajusta lo que realmente regresó.'); };
+$('#btnLoadPend').onclick=()=>{ const o=OB.find(x=>x.obra===up($('#vObra').value)); if(!o||!o.falt.length){ toast('Esa obra no tiene faltantes.','bad'); return; } LINES=o.falt.map(r=>({codigo:r.codigo, material:r.material, cat:r.cat, cant:r.saldo, unidad:'PZA', estado:'BUENO'})); renderLines(); toast('Se cargaron '+LINES.length+' renglones. Ajusta lo que realmente regresó.'); };
 function renderLines(){
   $('#linesN').textContent = LINES.length+' renglón'+(LINES.length===1?'':'es');
   const obra=$('#vObra').value;
-  $('#lines').innerHTML = LINES.map((l,i)=>{ const s=obra?saldoEn(obra,l.codigo):0, over = tipo==='Retorno' && l.cant>s; return `<div class="line"><div><div style="font-weight:600;font-size:14px">${esc(l.material)}</div><div style="font-size:12px;color:var(--ink-3)"><span class="code">${esc(l.codigo)}</span>${obra?` · en obra ${s}`:''} ${over?'<span class="pill red">Regresa más de lo que salió</span>':''}</div></div><div class="q">${l.cant}</div><button class="x" data-i="${i}" aria-label="Quitar">✕</button></div>`; }).join('');
+  $('#lines').innerHTML = LINES.map((l,i)=>{ const s=obra?saldoEn(obra,l.codigo):0, over = tipo==='Retorno' && l.cant>s; return `<div class="line"><div><div style="font-weight:600;font-size:14px">${esc(l.material)}</div><div style="font-size:12px;color:var(--ink-3)"><span class="code">${esc(l.codigo)}</span>${obra?` · en obra ${s}`:''} ${over?'<span class="pill red">Regresa más de lo que salió</span>':''}</div><div class="lsel"><select data-u="${i}" aria-label="Unidad">${UNIDADES.map(u=>`<option ${u===(l.unidad||'PZA')?'selected':''}>${u}</option>`).join('')}</select>${tipo==='Retorno'?`<select data-e="${i}" aria-label="Estado de entrega">${ESTADOS.map(x=>`<option ${x===(l.estado||'BUENO')?'selected':''}>${x}</option>`).join('')}</select>`:''}</div></div><div class="q">${l.cant}</div><button class="x" data-i="${i}" aria-label="Quitar">✕</button></div>`; }).join('');
   $$('#lines .x').forEach(b=>b.onclick=()=>{ LINES.splice(+b.dataset.i,1); renderLines(); });
+  $$('#lines select[data-u]').forEach(s=>s.onchange=()=>{ LINES[+s.dataset.u].unidad=s.value; });
+  $$('#lines select[data-e]').forEach(s=>s.onchange=()=>{ LINES[+s.dataset.e].estado=s.value; });
 }
 async function shrink(file){
   try{ const bmp=await createImageBitmap(file); const k=Math.min(1,1600/Math.max(bmp.width,bmp.height)); const c=document.createElement('canvas'); c.width=Math.round(bmp.width*k); c.height=Math.round(bmp.height*k); c.getContext('2d').drawImage(bmp,0,0,c.width,c.height); return await new Promise(r=>c.toBlob(r,'image/jpeg',0.82)); }catch(e){ return file; }
@@ -633,26 +700,81 @@ const blobToDataUrl = b => new Promise(r=>{ const f=new FileReader(); f.onload=(
 function dataUrlToBlob(d){ const [h,b]=d.split(','); const bin=atob(b), a=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) a[i]=bin.charCodeAt(i); return new Blob([a],{type:h.match(/:(.*?);/)[1]}); }
 $('#vFoto').onchange=async()=>{ const f=$('#vFoto').files[0]; if(!f) return; PHOTO=await shrink(f); $('#photoTxt').innerHTML=`<img src="${URL.createObjectURL(PHOTO)}" alt="Foto del vale">Foto lista · toca para cambiarla`; };
 $('#btnSave').onclick=async()=>{
-  const obra=up($('#vObra').value), resp=up($('#vResp').value), fecha=$('#vFecha').value, folio=$('#vFolio').value, nota=$('#vNota').value.trim();
-  if (!obra || !resp || !fecha){ toast('Completa obra, responsable y fecha.','bad'); return; }
+  const obra=up($('#vObra').value), resp=up($('#vResp').value), resi=up($('#vResi').value), chofer=up($('#vChofer').value), fecha=$('#vFecha').value, folio=$('#vFolio').value, nota=$('#vNota').value.trim();
+  if (!obra || !resp || !fecha){ toast('Completa obra, encargado de obra y fecha.','bad'); return; }
   if (!obraNames().includes(obra) && !DB[T.obr].rows.some(r=>up(r.Obra)===obra)){ toast('La obra no está registrada. Dala de alta en Catálogo > Obras.','bad'); return; }
   if (!LINES.length){ toast('Agrega al menos un renglón.','bad'); return; }
+  if (tipo==='Salida' && !SIGS.RESIDENTE){ toast('Falta la firma del residente.','bad'); document.getElementById('sigs').scrollIntoView({behavior:'smooth',block:'center'}); return; }
+  if (tipo==='Retorno' && !SIGS.ENCARGADO && !SIGS.RESIDENTE){ toast('Falta la firma del encargado de obra o del residente.','bad'); document.getElementById('sigs').scrollIntoView({behavior:'smooth',block:'center'}); return; }
+  if (!window.jspdf){ toast('No cargó el generador de PDF. Revisa la conexión.','bad'); return; }
   if (tipo==='Retorno' && LINES.some(l=>l.cant>saldoEn(obra,l.codigo)) && $('#btnSave').dataset.ok!==folio){ $('#btnSave').dataset.ok=folio; toast('Hay renglones que regresan más de lo que salió. Toca «Guardar» otra vez para confirmar.','bad'); return; }
   const sg = tipo==='Salida' ? 1 : -1, F = toSerial(fecha);
-  const rows = LINES.map(l=>({Fecha:F, Tipo:tipo, Obra:obra, Codigo:l.codigo, Material:l.material, Categoria:l.cat, Cantidad:l.cant, CantidadNeta:sg*l.cant, Responsable:resp, Vale:folio, Nota:nota, Origen:'App móvil · '+(USER.email||'demo')}));
-  const ev = PHOTO ? {Fecha:F, Obra:obra, Tipo:tipo==='Salida'?'Vale de salida':'Vale de retorno', Vale:folio, Nota:nota, NombreArchivo:folio+'.jpg', TipoContenido:'image/jpeg', URL:''} : null;
+  const notaMov = [nota, resi?'Residente: '+resi:'', chofer?'Chofer: '+chofer:''].filter(Boolean).join(' · ');
+  const rows = LINES.map(l=>({Fecha:F, Tipo:tipo, Obra:obra, Codigo:l.codigo, Material:l.material, Categoria:l.cat, Cantidad:l.cant, CantidadNeta:sg*l.cant, Responsable:resp, Vale:folio, Nota:notaMov, Origen:'App móvil · '+(USER.email||'demo')}));
+  const v = {tipo, folio, fecha, obra, resp, resi, chofer, nota, lines:LINES.map(l=>({...l})), sigs:{...SIGS}, user:USER.email||USER.name||'demo'};
+  const pdfBlob = valePdf(v).output('blob'), pdfName = folio+'.pdf';
+  const evPdf = {Fecha:F, Obra:obra, Tipo:tipo==='Salida'?'Vale de alta firmado':'Vale de baja firmado', Vale:folio, Nota:'Firmas: '+Object.values(SIGS).map(x=>x.name).join(', '), NombreArchivo:pdfName, TipoContenido:'application/pdf', URL:''};
+  const evFoto = PHOTO ? {Fecha:F, Obra:obra, Tipo:'Foto de herramienta', Vale:folio, Nota:nota, NombreArchivo:folio+'.jpg', TipoContenido:'image/jpeg', URL:''} : null;
   const b=$('#btnSave'); b.disabled=true; b.textContent='Guardando…';
+  if (resi){ const m=ls.get('ga_resi',{}); m[obra]=resi; ls.set('ga_resi',m); }
   try {
-    if (PHOTO){ ev.URL = await Store.upload(PHOTO, folio+'.jpg'); await Store.add(T.ev,[ev]); }
+    evPdf.URL = await Store.upload(pdfBlob, pdfName, 'Vales firmados'); await Store.add(T.ev,[evPdf]);
+    if (PHOTO){ evFoto.URL = await Store.upload(PHOTO, folio+'.jpg'); await Store.add(T.ev,[evFoto]); }
     await Store.add(T.mov, rows);
-    toast(`Vale ${folio} guardado · ${rows.length} renglones`, 'ok'); resetVale(); await reload(); show('inicio');
+    showDone(pdfBlob, pdfName, folio, rows.length, false);
   } catch(e){
-    const job = {table:T.mov, rows}; if (PHOTO){ job.photo={name:folio+'.jpg', data:await blobToDataUrl(PHOTO)}; job.ev=ev; }
-    QUEUE.push(job); if (!ls.set('ga_queue', QUEUE)){ delete job.photo; ls.set('ga_queue', QUEUE); }
-    paintQueue(); toast('Sin conexión: el vale quedó guardado en el teléfono y se enviará al recuperar señal.'); resetVale();
+    const job = {table:T.mov, rows, files:[{name:pdfName, folder:'Vales firmados', data:await blobToDataUrl(pdfBlob), ev:evPdf}]};
+    if (PHOTO) job.files.push({name:folio+'.jpg', folder:'Evidencias herramienta', data:await blobToDataUrl(PHOTO), ev:evFoto});
+    QUEUE.push(job); if (!ls.set('ga_queue', QUEUE)){ job.files = job.files.slice(0,1); if(!ls.set('ga_queue', QUEUE)){ job.files=[]; ls.set('ga_queue', QUEUE); } }
+    paintQueue(); showDone(pdfBlob, pdfName, folio, rows.length, true);
   }
   b.disabled=false; b.textContent='Guardar vale';
 };
+function showDone(blob, name, folio, n, offline){
+  const sh=document.createElement('div'); sh.className='sheet';
+  sh.innerHTML=`<div class="in" style="text-align:center"><div class="done-ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17l9-10"/></svg></div><h3>Vale ${esc(folio)} ${offline?'guardado en el teléfono':'guardado'}</h3><p class="note" style="margin:0 0 14px">${n} renglones · PDF firmado ${offline?'pendiente de enviar a SharePoint al recuperar señal':(Store===DemoStore?'generado (modo demostración, no se sube a SharePoint)':'guardado en SharePoint, carpeta «Vales firmados»')}.</p><div class="actions" style="flex-direction:column"><button class="btn pri" data-a="share">Compartir o descargar PDF</button><button class="btn ghost" data-a="ok">Listo</button></div></div>`;
+  sh.onclick=async e=>{ const a=e.target.dataset.a; if(a==='share'){ await sharePdfBlob(blob, name); } if(a==='ok'){ sh.remove(); resetVale(); await reload(); show('inicio'); } };
+  document.body.appendChild(sh);
+}
+const MESES = ['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
+const fechaLarga = iso => { const [y,m,d]=iso.split('-'); return `${d} / ${MESES[+m-1]} / ${y.slice(2)}`; };
+function valePdf(v){
+  const salida = v.tipo==='Salida', titulo = salida ? 'ALTA DE HERRAMIENTA' : 'BAJA DE HERRAMIENTA';
+  const { jsPDF } = window.jspdf; const doc = new jsPDF({unit:'pt', format:'letter'});
+  const W=doc.internal.pageSize.getWidth(), H=doc.internal.pageSize.getHeight(), M=40;
+  const head = () => { doc.setFillColor(29,53,102); doc.rect(0,0,W,64,'F'); doc.setFillColor(218,37,28); doc.rect(0,64,W,4,'F'); doc.setTextColor(255); doc.setFont('helvetica','bold'); doc.setFontSize(15); doc.text('GRUPO AZTLÁN',M,30); doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.text('Estructuras y Techos, S.A. de C.V. · Taller y almacén',M,46); doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.text('FOLIO: '+v.folio,W-M,30,{align:'right'}); doc.text('FECHA: '+fechaLarga(v.fecha),W-M,46,{align:'right'}); };
+  head();
+  doc.setTextColor(22,32,46); doc.setFont('helvetica','bold'); doc.setFontSize(16); doc.text(titulo,W/2,100,{align:'center'});
+  doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.setTextColor(90,100,110); doc.text(salida?'Salida de herramienta del taller a la obra':'Retorno de herramienta de la obra al taller',W/2,115,{align:'center'});
+  let y = 132; const info = [['OBRA:',v.obra],['ENCARGADO OBRA:',v.resp],['RESIDENTE:',v.resi]]; if (v.chofer) info.push(['CHOFER:',v.chofer]);
+  doc.setDrawColor(205,211,219); doc.setLineWidth(.7); doc.roundedRect(M,y,W-2*M,info.length*20+12,4,4);
+  info.forEach(([l,val],i)=>{ const yy=y+21+i*20; doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.setTextColor(74,86,104); doc.text(l,M+12,yy); doc.setFont('helvetica','normal'); doc.setFontSize(11); doc.setTextColor(22,32,46); doc.text(String(val||'—'),M+130,yy); doc.setDrawColor(225,229,235); doc.line(M+128,yy+5,W-M-12,yy+5); });
+  y += info.length*20 + 28;
+  const vobo = salida && v.sigs.RESIDENTE ? 'OK' : '';
+  const hd = salida ? [['CANTIDAD SOLICITADA','UNIDAD','ARTÍCULO SOLICITADO','CANTIDAD ENVIADA','VoBo OBRA']] : [['CANTIDAD','UNIDAD','ARTÍCULO ENVIADO A TALLER','ESTADO DE ENTREGA']];
+  const body = v.lines.map(l => salida ? [l.cant, l.unidad||'PZA', l.material+'\n'+l.codigo, l.cant, vobo] : [l.cant, l.unidad||'PZA', l.material+'\n'+l.codigo, l.estado||'BUENO']);
+  doc.autoTable({startY:y, margin:{left:M,right:M,top:86,bottom:60}, head:hd, body, didDrawPage:d=>{ if(d.pageNumber>1) head(); },
+    styles:{fontSize:9,cellPadding:5,lineColor:[205,211,219],lineWidth:.6,valign:'middle',textColor:[22,32,46]}, headStyles:{fillColor:[39,70,132],textColor:255,fontSize:8,halign:'center'}, alternateRowStyles:{fillColor:[247,248,250]},
+    columnStyles: salida ? {0:{halign:'center',cellWidth:72},1:{halign:'center',cellWidth:50},3:{halign:'center',cellWidth:72,fontStyle:'bold'},4:{halign:'center',cellWidth:58,textColor:[31,122,77],fontStyle:'bold'}} : {0:{halign:'center',cellWidth:62},1:{halign:'center',cellWidth:50},3:{halign:'center',cellWidth:110}} });
+  y = doc.lastAutoTable.finalY + 14;
+  doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(74,86,104); doc.text(`Total: ${v.lines.length} artículos · ${v.lines.reduce((s2,l)=>s2+l.cant,0)} unidades`, M, y); y += 14;
+  if (v.nota){ const t=doc.splitTextToSize('Observaciones: '+v.nota, W-2*M); doc.text(t,M,y); y += t.length*12; }
+  const layout = salida ? [['ALMACEN'],['TALLER','JEFE'],['RESIDENTE']] : [['ENCARGADO'],['TALLER','CHOFER'],['RESIDENTE']];
+  const label = {ALMACEN:'ALMACÉN',TALLER:'TALLER',JEFE:'JEFE DE ÁREA',RESIDENTE:'RESIDENTE',ENCARGADO:'ENCARGADO DE OBRA',CHOFER:'CHOFER'};
+  const bh = 88, bw = 200;
+  if (y + layout.length*bh + 24 > H-60){ doc.addPage(); head(); y = 96; }
+  y += 14;
+  layout.forEach(row => { row.forEach((k,i) => { const cx = row.length===1 ? W/2 : (i===0 ? M+bw/2 : W-M-bw/2), sgn = v.sigs[k], ly = y+54;
+      if (sgn){ try{ const ip=doc.getImageProperties(sgn.data); const sc=Math.min((bw-20)/ip.width, 48/ip.height); doc.addImage(sgn.data,'PNG',cx-ip.width*sc/2,ly-ip.height*sc-2,ip.width*sc,ip.height*sc); }catch(_){} }
+      doc.setDrawColor(60); doc.setLineWidth(.8); doc.line(cx-bw/2,ly,cx+bw/2,ly);
+      doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(22,32,46); doc.text(sgn?sgn.name:'',cx,ly+12,{align:'center'});
+      doc.setFont('helvetica','bold'); doc.setFontSize(8.5); doc.setTextColor(74,86,104); doc.text(label[k],cx,ly+24,{align:'center'});
+      if (sgn){ doc.setFont('helvetica','normal'); doc.setFontSize(7); doc.setTextColor(123,134,150); doc.text('Firmado '+new Date(sgn.at).toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short'}),cx,ly+34,{align:'center'}); }
+    }); y += bh; });
+  const n = doc.getNumberOfPages();
+  for (let i=1;i<=n;i++){ doc.setPage(i); doc.setDrawColor(218,37,28); doc.setLineWidth(1); doc.line(M,H-40,W-M,H-40); doc.setFont('helvetica','normal'); doc.setFontSize(7); doc.setTextColor(110); doc.text(`Documento firmado electrónicamente en la app Control de Herramienta · Registró: ${v.user} · ${new Date().toLocaleString('es-MX')}`,M,H-28,{maxWidth:W-2*M-90}); doc.text(`${v.folio} · Página ${i} de ${n}`,W-M,H-28,{align:'right'}); }
+  return doc;
+}
 
 /* ---------------- Catálogo: acciones ---------------- */
 function sugerirCodigo(cat){ const cods=DB[T.mat].rows.filter(r=>up(r.Categoria)===up(cat)&&/^[A-Z]+-\d+$/.test(r.Codigo)).map(r=>r.Codigo); if(!cods.length) return ''; const pre=cods[0].split('-')[0]; const n=Math.max(...DB[T.mat].rows.map(r=>String(r.Codigo)).filter(c=>c.startsWith(pre+'-')).map(c=>parseInt(c.split('-')[1],10)||0)); return pre+'-'+String(n+1).padStart(3,'0'); }
@@ -678,8 +800,9 @@ $('#btnAjuste').onclick=async()=>{
 $('#btnObra').onclick=async()=>{ const n=up($('#oNom').value); if(!n){ toast('Escribe el nombre de la obra.','bad'); return; } if(DB[T.obr].rows.some(r=>up(r.Obra)===n)){ toast('Esa obra ya existe.','bad'); return; } try{ await Store.add(T.obr,[{Obra:n, Estado:'Activa'}]); $('#oNom').value=''; await reload(); toast('Obra '+n+' agregada.','ok'); }catch(e){ toast('No se guardó: '+e.message,'bad'); } };
 
 /* ---------------- PDF ---------------- */
-async function sharePdf(doc, name){
-  const blob = doc.output('blob'), file = new File([blob], name, {type:'application/pdf'});
+async function sharePdf(doc, name){ return sharePdfBlob(doc.output('blob'), name); }
+async function sharePdfBlob(blob, name){
+  const file = new File([blob], name, {type:'application/pdf'});
   if (navigator.canShare && navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file], title:name}); return; }catch(e){ if(e.name==='AbortError') return; } }
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click();
 }
