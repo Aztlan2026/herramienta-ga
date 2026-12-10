@@ -455,7 +455,10 @@ nav.tabs button.cta[aria-selected="true"]{color:var(--red)}
    Control de Herramienta · Grupo Aztlán
    Base de datos: libro de Excel en OneDrive/SharePoint (Microsoft Graph)
    ========================================================= */
-const APP_VERSION = '2.1.2';
+const APP_VERSION = '2.3.0';
+/* Dentro de un marco (página de SharePoint, Teams, etc.) Microsoft no permite el inicio de sesión por redirección: se usa ventana emergente. */
+const EN_MARCO = (() => { try { return window.self !== window.top; } catch(e){ return true; } })();
+const LINK_NUEVA = () => `<a href="${esc(location.href.split('#')[0])}" target="_blank" rel="noopener">Abrir la app en una ventana nueva</a>`;
 /* ====== CONFIGURACIÓN DE LA EMPRESA (la llena TI una sola vez) ======
    Si se llenan estos tres datos, el personal solo toca «Entrar con Microsoft 365». */
 const PRESET = {
@@ -468,7 +471,7 @@ const PRESET = {
 };
 const TALLER = 'TALLER (GENERAL)';
 const SCOPES = ['User.Read', 'Files.ReadWrite.All'];
-const T = { vu:'VEH_Unidades', vs:'VEH_Servicios', vg:'VEH_Gastos', vp:'VEH_Planes', us:'HER_Usuarios', mat:'HER_Materiales', obr:'HER_Obras', mov:'HER_Movimientos', mm:'HER_MinMax', aj:'HER_AjustesStock', ev:'HER_Evidencias', va:'HER_Vales' };
+const T = { vu:'VEH_Unidades', vs:'VEH_Servicios', vg:'VEH_Gastos', vp:'VEH_Planes', vsg:'VEH_Seguros', us:'HER_Usuarios', mat:'HER_Materiales', obr:'HER_Obras', mov:'HER_Movimientos', mm:'HER_MinMax', aj:'HER_AjustesStock', ev:'HER_Evidencias', va:'HER_Vales' };
 const COLS = {
   HER_Materiales:['Codigo','Descripcion','Categoria','StockTotal'],
   HER_Obras:['Obra','Estado'],
@@ -480,10 +483,11 @@ const COLS = {
   VEH_Servicios:['Folio','Unidad','Tipo','Concepto','Estatus','FechaReporte','Reporto','FechaProgramada','FechaInicio','FechaTermino','Lectura','Proveedor','CostoManoObra','CostoRefacciones','CostoTotal','Factura','Responsable','Nota','Evidencia'],
   VEH_Gastos:['Folio','Fecha','Unidad','Categoria','Concepto','Lectura','Litros','Importe','Proveedor','Factura','Vence','Registro','Evidencia'],
   VEH_Planes:['Clave','Unidad','Concepto','CadaLectura','CadaMeses','Activo'],
-  HER_Usuarios:['Correo','Nombre','Rol','Obras','Activo','Alta','ModificadoPor'],
+  VEH_Seguros:['Clave','Unidad','Aseguradora','Poliza','Cobertura','Inicio','Fin','Costo','PDF','Registro','Nota','Aviso'],
+  HER_Usuarios:['Correo','Nombre','Rol','Obras','Activo','Alta','ModificadoPor','RolMant'],
   HER_Vales:['Folio','Fecha','Tipo','Estado','Obra','Encargado','Residente','Chofer','Solicito','FechaSolicitud','Surtio','FechaSurtido','Renglones','UnidadesSolicitadas','UnidadesSurtidas','PDFSolicitud','PDF','Nota','Detalle']
 };
-const KEYCOL = { HER_Materiales:'Codigo', HER_Obras:'Obra', HER_MinMax:'Clave', HER_Vales:'Folio', HER_Usuarios:'Correo', VEH_Unidades:'Unidad', VEH_Servicios:'Folio', VEH_Gastos:'Folio', VEH_Planes:'Clave' };
+const KEYCOL = { HER_Materiales:'Codigo', HER_Obras:'Obra', HER_MinMax:'Clave', HER_Vales:'Folio', HER_Usuarios:'Correo', VEH_Unidades:'Unidad', VEH_Servicios:'Folio', VEH_Gastos:'Folio', VEH_Planes:'Clave', VEH_Seguros:'Clave' };
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -507,18 +511,30 @@ function setStatus(txt, state){ $('#status').textContent=txt; $('#dot').classNam
 
 
 /* ---------------- Usuarios, roles y permisos ---------------- */
-const ROLDEF = {
-  'Administrador': {caps:['ver','solicitar','surtir','retorno','inventario','cancelar','compras','usuarios','veh_ver','veh_reg','veh_admin','veh_rep','veh_comb'], cls:'red', desc:'Todo, incluida la administración de usuarios y permisos.'},
-  'Almacén': {caps:['ver','solicitar','surtir','retorno','inventario','cancelar','compras','veh_rep'], cls:'blue', desc:'Revisa existencias, hace requerimientos (solicitudes y requisición de compra), surte solicitudes, registra salidas y retornos, ajusta existencias, da de alta materiales y obras, y define mínimos y máximos.'},
-  'Solicitante': {caps:['ver','solicitar','veh_rep'], cls:'amber', desc:'Residente, encargado o jefe de taller. Envía requerimientos de sus obras o talleres, consulta sus vales y faltantes y cancela sus propias solicitudes pendientes.'},
-  'Compras': {caps:['ver','compras','veh_ver'], cls:'green', desc:'Consulta existencias, genera la requisición de compra y consulta gastos de Mantenimiento.'},
-  'Mantenimiento': {caps:['veh_ver','veh_reg','veh_admin','veh_rep','veh_comb'], cls:'red', desc:'Módulo Mantenimiento: unidades, servicios, preventivos, combustible, gastos y reportes. No entra a Altas/Bajas.'},
-  'Operador': {caps:['veh_rep','veh_comb'], cls:'gray', desc:'Chofer u operador: reporta fallas y registra cargas de combustible de las unidades.'},
-  'Consulta': {caps:['ver'], cls:'gray', desc:'Solo consulta y descarga de PDF. No puede capturar ni modificar.'}
+/* Cada usuario tiene un rol en Herramientas (columna Rol) y otro en Mantenimiento (columna RolMant). Los permisos se suman. */
+const ROL_HER = {
+  'Administrador': {caps:['ver','solicitar','surtir','retorno','inventario','cancelar','compras','usuarios'], cls:'red', desc:'Todo en Herramientas, incluida la administración de usuarios y permisos de ambos apartados.'},
+  'Almacén': {caps:['ver','solicitar','surtir','retorno','inventario','cancelar','compras'], cls:'blue', desc:'Revisa existencias, hace requerimientos (solicitudes y requisición de compra), surte solicitudes, registra salidas y retornos, ajusta existencias, da de alta materiales y obras, y define mínimos y máximos.'},
+  'Solicitante': {caps:['ver','solicitar'], cls:'amber', desc:'Residente, encargado o jefe de taller. Envía requerimientos de sus obras o talleres, consulta sus vales y faltantes y cancela sus propias solicitudes pendientes.'},
+  'Compras': {caps:['ver','compras'], cls:'green', desc:'Consulta existencias y genera la requisición de compra.'},
+  'Consulta': {caps:['ver'], cls:'gray', desc:'Solo consulta y descarga de PDF. No puede capturar ni modificar.'},
+  'Sin acceso': {caps:[], cls:'gray', desc:'No entra al apartado Herramientas.'}
 };
-const WRITE = { HER_Usuarios:['usuarios'], HER_Materiales:['inventario'], HER_AjustesStock:['inventario'], HER_MinMax:['inventario'], HER_Obras:['inventario'], HER_Movimientos:['surtir','retorno'], HER_Vales:['solicitar','surtir','retorno','cancelar'], HER_Evidencias:['solicitar','surtir','retorno'], VEH_Unidades:['veh_admin','veh_reg','veh_rep','veh_comb'], VEH_Servicios:['veh_reg','veh_rep'], VEH_Gastos:['veh_reg','veh_comb'], VEH_Planes:['veh_admin'] };
+const ROL_MT = {
+  'Mantenimiento': {caps:['veh_ver','veh_reg','veh_admin','veh_rep','veh_comb'], cls:'red', desc:'Da servicios, actualiza unidades, preventivos, combustible, gastos, pólizas de seguro (PDF) y reportes.'},
+  'Operador': {caps:['veh_rep','veh_comb'], cls:'amber', desc:'Chofer u operador: reporta fallas o servicios y registra cargas de combustible de las unidades.'},
+  'Consulta': {caps:['veh_ver'], cls:'gray', desc:'Solo consulta unidades, servicios, gastos y reportes.'},
+  'Sin acceso': {caps:[], cls:'gray', desc:'No entra al apartado Mantenimiento.'}
+};
+/* Registros anteriores (un solo rol): a qué rol de cada apartado equivalen mientras RolMant esté vacío. */
+const LEGACY_HER = {'Mantenimiento':'Sin acceso','Operador':'Sin acceso'};
+const LEGACY_MT = {'Administrador':'Mantenimiento','Almacén':'Mantenimiento','Solicitante':'Operador','Compras':'Consulta','Mantenimiento':'Mantenimiento','Operador':'Operador','Consulta':'Sin acceso'};
+const rolHerDe = r => { const v = String(r?.Rol||'').trim(); return ROL_HER[v] ? v : (LEGACY_HER[v] || 'Consulta'); };
+const rolMtDe = r => { const m = String(r?.RolMant||'').trim(); if (ROL_MT[m]) return m; return LEGACY_MT[String(r?.Rol||'').trim()] || 'Sin acceso'; };
+const rolTxt = (h, m) => [h!=='Sin acceso' ? 'Herramientas: '+h : '', m!=='Sin acceso' ? 'Mantenimiento: '+m : ''].filter(Boolean).join(' · ') || 'Sin acceso';
+const WRITE = { HER_Usuarios:['usuarios'], HER_Materiales:['inventario'], HER_AjustesStock:['inventario'], HER_MinMax:['inventario'], HER_Obras:['inventario'], HER_Movimientos:['surtir','retorno'], HER_Vales:['solicitar','surtir','retorno','cancelar'], HER_Evidencias:['solicitar','surtir','retorno'], VEH_Unidades:['veh_admin','veh_reg','veh_rep','veh_comb'], VEH_Servicios:['veh_reg','veh_rep'], VEH_Gastos:['veh_reg','veh_comb'], VEH_Planes:['veh_admin'], VEH_Seguros:['veh_admin','veh_reg'] };
 let ME = null, BOOT = false;
-const can = c => !!(ME && (ROLDEF[ME.rol]||ROLDEF.Consulta).caps.includes(c));
+const can = c => !!(ME && ((ROL_HER[ME.rolHer]||ROL_HER['Sin acceso']).caps.includes(c) || (ROL_MT[ME.rolMt]||ROL_MT['Sin acceso']).caps.includes(c)));
 function checkWrite(name){ if (BOOT) return; const need = WRITE[name]; if (need && !need.some(can)) throw new Error('Tu rol ('+(ME?ME.rol:'sin acceso')+') no permite esta operación.'); }
 const obrasDe = s => { const t = up(s||''); return !t || t==='TODAS' ? 'TODAS' : t.split(/\s*[,;]\s*/).filter(Boolean); };
 const allowedObra = o => !ME || ME.obras==='TODAS' || ME.obras.includes(up(o));
@@ -526,12 +542,13 @@ const hasHer = () => can('ver'), hasMt = () => ['veh_ver','veh_reg','veh_admin',
 const isAdminMail = e => (PRESET.admins||[]).map(x=>x.toLowerCase()).includes(String(e||'').toLowerCase());
 async function resolveMe(){
   ME = null;
-  if (Store===DemoStore){ const r = ls.get('ga_demo_rol','Administrador'); ME = {correo:'', nombre:USER.name, rol:ROLDEF[r]?r:'Administrador', obras: r==='Solicitante' ? ['INFASA','RAMPAS PATZCUARO'] : 'TODAS'}; return ME; }
+  if (Store===DemoStore){ const d = String(ls.get('ga_demo_rol','Administrador | Mantenimiento')); const [h, m] = d.includes('|') ? d.split('|').map(x=>x.trim()) : [rolHerDe({Rol:d}), rolMtDe({Rol:d})];
+    const rh = ROL_HER[h]?h:'Administrador', rm = ROL_MT[m]?m:'Sin acceso'; ME = {correo:'', nombre:USER.name, rolHer:rh, rolMt:rm, rol:rolTxt(rh,rm), obras: rh==='Solicitante' ? ['INFASA','RAMPAS PATZCUARO'] : 'TODAS'}; return ME; }
   const mail = String(USER.email||'').toLowerCase(), rows = DB[T.us]?.rows || [];
-  if (!rows.length && mail){ BOOT = true; try { await Store.add(T.us, [{Correo:mail, Nombre:up(USER.name), Rol:'Administrador', Obras:'TODAS', Activo:'Sí', Alta:toSerial(today()), ModificadoPor:'Alta automática (primer acceso)'}]); DB[T.us] = await Store.load(T.us); toast('Quedaste registrado como administrador. Ahora da de alta a tu equipo en Usuarios y permisos.','ok'); } finally { BOOT = false; } }
+  if (!rows.length && mail){ BOOT = true; try { await Store.add(T.us, [{Correo:mail, Nombre:up(USER.name), Rol:'Administrador', RolMant:'Mantenimiento', Obras:'TODAS', Activo:'Sí', Alta:toSerial(today()), ModificadoPor:'Alta automática (primer acceso)'}]); DB[T.us] = await Store.load(T.us); toast('Quedaste registrado como administrador. Ahora da de alta a tu equipo en Usuarios y permisos.','ok'); } finally { BOOT = false; } }
   const r = (DB[T.us]?.rows||[]).find(x=>String(x.Correo||'').trim().toLowerCase()===mail);
-  if (r && !/^no/i.test(String(r.Activo||'Sí'))) ME = {correo:mail, nombre:r.Nombre||USER.name, rol:ROLDEF[r.Rol]?r.Rol:'Consulta', obras:obrasDe(r.Obras), row:r};
-  if (isAdminMail(mail)) ME = {...(ME||{correo:mail, nombre:USER.name}), rol:'Administrador', obras:'TODAS'};
+  if (r && !/^no/i.test(String(r.Activo||'Sí'))){ const rh = rolHerDe(r), rm = rolMtDe(r); if (rh!=='Sin acceso' || rm!=='Sin acceso') ME = {correo:mail, nombre:r.Nombre||USER.name, rolHer:rh, rolMt:rm, rol:rolTxt(rh,rm), obras:obrasDe(r.Obras), row:r}; }
+  if (isAdminMail(mail)) ME = {...(ME||{correo:mail, nombre:USER.name}), rolHer:'Administrador', rolMt:'Mantenimiento', rol:rolTxt('Administrador','Mantenimiento'), obras:'TODAS'};
   return ME;
 }
 function applyPerms(){
@@ -546,14 +563,15 @@ function applyPerms(){
   $('#segTipo').style.gridTemplateColumns = can('retorno') ? '' : '1fr';
   ['ajuste','alta','obras'].forEach(s=>$$('#ktTabs button[data-s='+s+']').forEach(b=>b.hidden=!can('inventario')));
   $$('#cpTabs button[data-s=mm]').forEach(b=>b.hidden=!can('inventario'));
-  $('#hdrSub').textContent = ME ? (Store===DemoStore ? 'Demostración · ' : '') + ME.rol + (ME.obras!=='TODAS' ? ' · '+ME.obras.length+' obra(s)' : '') : 'Control de herramienta por obra';
+  $('#hdrSub').textContent = ME ? (Store===DemoStore ? 'Demostración · ' : '') + [ME.rolHer!=='Sin acceso'?'Herr.: '+ME.rolHer:'', ME.rolMt!=='Sin acceso'?'Mant.: '+ME.rolMt:''].filter(Boolean).join(' · ') + (ME.obras!=='TODAS' ? ' · '+ME.obras.length+' obra(s)' : '') : 'Control de herramienta por obra';
 }
 function renderUsuarios(){
   if (!can('usuarios')) return;
-  $('#uRoles').innerHTML = Object.entries(ROLDEF).map(([k,r])=>`<li><div class="main"><div class="t1"><span class="pill ${r.cls}">${esc(k)}</span></div><div class="t2" style="margin-top:4px">${esc(r.desc)}</div></div></li>`).join('');
+  const lr = (t, D) => `<li class="empty" style="text-align:left;font-weight:700;padding:10px 0 2px">${t}</li>` + Object.entries(D).filter(([k])=>k!=='Sin acceso').map(([k,r])=>`<li><div class="main"><div class="t1"><span class="pill ${r.cls}">${esc(k)}</span></div><div class="t2" style="margin-top:4px">${esc(r.desc)}</div></div></li>`).join('');
+  $('#uRoles').innerHTML = lr('Herramientas', ROL_HER) + lr('Mantenimiento', ROL_MT);
   const q = up($('#uBuscar').value), rows = (DB[T.us]?.rows||[]).filter(r=>!q || up(r.Nombre+' '+r.Correo).includes(q)).sort((a,b)=>String(a.Nombre).localeCompare(String(b.Nombre)));
   $('#uN').textContent = (DB[T.us]?.rows||[]).length+' registrados';
-  $('#uList').innerHTML = rows.map(r=>{ const act=!/^no/i.test(String(r.Activo||'Sí')), ob=obrasDe(r.Obras); return `<li class="tap" data-u="${esc(r.Correo)}"><div class="main"><div class="t1">${esc(r.Nombre||r.Correo)}</div><div class="t2">${esc(r.Correo)} · ${ob==='TODAS'?'Todas las obras':esc(ob.join(', '))}</div></div><div class="num"><span class="pill ${act?(ROLDEF[r.Rol]||ROLDEF.Consulta).cls:'gray'}">${esc(act?(r.Rol||'Consulta'):'Inactivo')}</span></div></li>`; }).join('') || '<li class="empty">Sin usuarios.</li>';
+  $('#uList').innerHTML = rows.map(r=>{ const act=!/^no/i.test(String(r.Activo||'Sí')), ob=obrasDe(r.Obras); return `<li class="tap" data-u="${esc(r.Correo)}"><div class="main"><div class="t1">${esc(r.Nombre||r.Correo)}</div><div class="t2">${esc(r.Correo)} · ${ob==='TODAS'?'Todas las obras':esc(ob.join(', '))}</div></div><div class="num" style="display:flex;flex-direction:column;gap:4px;align-items:flex-end">${act ? (()=>{ const h=rolHerDe(r), m=rolMtDe(r); return (h!=='Sin acceso'?`<span class="pill ${ROL_HER[h].cls}">Herr.: ${esc(h)}</span>`:'') + (m!=='Sin acceso'?`<span class="pill ${ROL_MT[m].cls}">Mant.: ${esc(m)}</span>`:'') || '<span class="pill gray">Sin acceso</span>'; })() : '<span class="pill gray">Inactivo</span>'}</div></li>`; }).join('') || '<li class="empty">Sin usuarios.</li>';
   $$('#uList li[data-u]').forEach(li=>li.onclick=()=>editUsuario(li.dataset.u));
 }
 function editUsuario(correo){
@@ -563,24 +581,26 @@ function editUsuario(correo){
   sh.innerHTML = `<div class="in"><h3>${r?'Editar usuario':'Agregar usuario'}</h3>
     <div class="f"><label for="uMail">Correo de Microsoft 365</label><input id="uMail" type="email" autocomplete="off" placeholder="nombre@grupoaztlan.com.mx" value="${esc(r?r.Correo:'')}" ${r?'readonly':''}></div>
     <div class="f"><label for="uNom">Nombre</label><input id="uNom" autocomplete="off" value="${esc(r?r.Nombre:'')}"></div>
-    <div class="f"><label for="uRol">Rol</label><select id="uRol">${Object.keys(ROLDEF).map(k=>`<option ${r&&r.Rol===k?'selected':(!r&&k==='Solicitante'?'selected':'')}>${k}</option>`).join('')}</select><p class="hint" id="uRolDesc" style="margin:6px 0 0"></p></div>
-    <div class="f"><label>Obras y talleres que puede ver y solicitar</label><label style="display:flex;gap:8px;align-items:center;font-weight:600;margin:4px 0 8px"><input type="checkbox" id="uTodas" ${ob==='TODAS'?'checked':''}> Todas</label><div id="uObras" style="max-height:180px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px ${ob==='TODAS'?';opacity:.45;pointer-events:none':''}">${todas.map(o=>`<label style="display:flex;gap:8px;align-items:center;padding:4px 0;font-size:13.5px"><input type="checkbox" value="${esc(o)}" ${ob!=='TODAS'&&ob.includes(o)?'checked':''}> ${esc(o)}</label>`).join('')}</div></div>
+    <div class="f"><label for="uRol">Rol en Herramientas</label><select id="uRol">${Object.keys(ROL_HER).map(k=>`<option ${(r?rolHerDe(r):'Solicitante')===k?'selected':''}>${k}</option>`).join('')}</select><p class="hint" id="uRolDesc" style="margin:6px 0 0"></p></div>
+    <div class="f"><label for="uRolMt">Rol en Mantenimiento</label><select id="uRolMt">${Object.keys(ROL_MT).map(k=>`<option ${(r?rolMtDe(r):'Sin acceso')===k?'selected':''}>${k}</option>`).join('')}</select><p class="hint" id="uRolMtDesc" style="margin:6px 0 0"></p></div>
+    <div class="f"><label>Obras y talleres que puede ver y solicitar (Herramientas)</label><label style="display:flex;gap:8px;align-items:center;font-weight:600;margin:4px 0 8px"><input type="checkbox" id="uTodas" ${ob==='TODAS'?'checked':''}> Todas</label><div id="uObras" style="max-height:180px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px ${ob==='TODAS'?';opacity:.45;pointer-events:none':''}">${todas.map(o=>`<label style="display:flex;gap:8px;align-items:center;padding:4px 0;font-size:13.5px"><input type="checkbox" value="${esc(o)}" ${ob!=='TODAS'&&ob.includes(o)?'checked':''}> ${esc(o)}</label>`).join('')}</div></div>
     <label style="display:flex;gap:8px;align-items:center;font-weight:600;margin:4px 0 14px"><input type="checkbox" id="uAct" ${!r||!/^no/i.test(String(r.Activo||'Sí'))?'checked':''}> Activo (puede entrar a la app)</label>
     <div class="actions"><button class="btn ghost" data-a="x">Cancelar</button><button class="btn pri" data-a="ok">Guardar</button></div></div>`;
   document.body.appendChild(sh);
-  const desc = () => { $('#uRolDesc').textContent = ROLDEF[$('#uRol').value].desc; }; desc(); $('#uRol').onchange = desc;
+  const desc = () => { $('#uRolDesc').textContent = ROL_HER[$('#uRol').value].desc; $('#uRolMtDesc').textContent = ROL_MT[$('#uRolMt').value].desc; }; desc(); $('#uRol').onchange = desc; $('#uRolMt').onchange = desc;
   $('#uTodas').onchange = () => { const o=$('#uObras'); o.style.opacity=$('#uTodas').checked?'.45':''; o.style.pointerEvents=$('#uTodas').checked?'none':''; };
   sh.onclick = async e => { const a=e.target.dataset.a; if (e.target===sh || a==='x'){ sh.remove(); return; } if (a!=='ok') return;
-    const mail = $('#uMail').value.trim().toLowerCase(), nom = up($('#uNom').value), rol = $('#uRol').value, act = $('#uAct').checked;
+    const mail = $('#uMail').value.trim().toLowerCase(), nom = up($('#uNom').value), rol = $('#uRol').value, rolMt = $('#uRolMt').value, act = $('#uAct').checked;
     const obs = $('#uTodas').checked ? 'TODAS' : [...$$('#uObras input:checked')].map(i=>i.value).join(', ');
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)){ toast('Escribe un correo válido.','bad'); return; }
     if (!nom){ toast('Escribe el nombre.','bad'); return; }
-    if (!obs){ toast('Elige al menos una obra o marca «Todas».','bad'); return; }
+    if (rol==='Sin acceso' && rolMt==='Sin acceso'){ toast('Asigna un rol en al menos un apartado, o desmarca «Activo».','bad'); return; }
+    if (!obs && rol!=='Sin acceso'){ toast('Elige al menos una obra o marca «Todas».','bad'); return; }
     if (!r && DB[T.us].rows.some(x=>String(x.Correo).toLowerCase()===mail)){ toast('Ese correo ya está registrado.','bad'); return; }
     if (r && mail===String(ME.correo) && (rol!=='Administrador' || !act) && !isAdminMail(mail)){ toast('No puedes quitarte a ti mismo el rol de administrador.','bad'); return; }
-    const quien = up(USER.name)||USER.email||'demo', obj = {Nombre:nom, Rol:rol, Obras:obs, Activo:act?'Sí':'No', ModificadoPor:quien+' · '+fmtD(today())};
+    const quien = up(USER.name)||USER.email||'demo', obj = {Nombre:nom, Rol:rol, RolMant:rolMt, Obras:obs||'TODAS', Activo:act?'Sí':'No', ModificadoPor:quien+' · '+fmtD(today())};
     e.target.disabled = true;
-    try { if (r) await Store.patch(T.us, r, obj); else await Store.add(T.us, [{Correo:mail, ...obj, Alta:toSerial(today())}]); DB[T.us] = await Store.load(T.us); sh.remove(); toast((r?'Actualizado: ':'Agregado: ')+nom+' · '+rol,'ok'); renderUsuarios(); }
+    try { if (r) await Store.patch(T.us, r, obj); else await Store.add(T.us, [{Correo:mail, ...obj, Alta:toSerial(today())}]); DB[T.us] = await Store.load(T.us); sh.remove(); toast((r?'Actualizado: ':'Agregado: ')+nom+' · '+rolTxt(rol,rolMt),'ok'); renderUsuarios(); }
     catch(err){ e.target.disabled = false; toast('No se guardó: '+err.message,'bad'); }
   };
 }
@@ -597,7 +617,7 @@ const GraphStore = {
   async token(){
     const req = { scopes:SCOPES, account };
     try { return (await msalApp.acquireTokenSilent(req)).accessToken; }
-    catch(e){ await msalApp.acquireTokenRedirect(req); throw new Error('Reautenticando…'); }
+    catch(e){ if (EN_MARCO) return (await msalApp.acquireTokenPopup(req)).accessToken; await msalApp.acquireTokenRedirect(req); throw new Error('Reautenticando…'); }
   },
   async g(path, opt={}){
     const tk = await this.token();
@@ -628,6 +648,17 @@ const GraphStore = {
       const tb = await this.g(this.wb(`/worksheets/${encodeURIComponent(ws.name)}/tables/add`), {method:'POST', body:JSON.stringify({address:`A1:${last}1`, hasHeaders:true})});
       await this.g(this.wb(`/tables/${tb.id}/headerRowRange`), {method:'PATCH', body:JSON.stringify({values:[COLS[name]]})});
       await this.g(this.wb(`/tables/${tb.id}`), {method:'PATCH', body:JSON.stringify({name})});
+    }
+    // Columnas nuevas en tablas que ya existen (p. ej. RolMant en HER_Usuarios): se agregan al final, vacías.
+    for (const name of Object.keys(COLS)){
+      if (!have.includes(name)) continue;
+      let hdr; try { hdr = (await this.g(this.wb(`/tables/${encodeURIComponent(name)}/headerRowRange?$select=values`))).values[0].map(String); } catch(e){ continue; }
+      for (const col of COLS[name].filter(c => !hdr.includes(c))){
+        try {
+          const n = (await this.g(this.wb(`/tables/${encodeURIComponent(name)}/range?$select=rowCount`))).rowCount;
+          await this.g(this.wb(`/tables/${encodeURIComponent(name)}/columns/add`), {method:'POST', body:JSON.stringify({index:null, values:[[col], ...Array(Math.max(0,n-1)).fill([''])]})});
+        } catch(e){ console.warn('No se pudo agregar la columna', name, col, e.message); }
+      }
     }
   },
   async load(name){
@@ -733,6 +764,9 @@ function demoSeed(){
       ['TRANSPORTER 2016 | SERVICIO PREVENTIVO DE MOTOR','TRANSPORTER 2016','Servicio preventivo de motor',10000,6,'Sí'],
       ['NISSAN PILOTO | SERVICIO PREVENTIVO DE MOTOR','NISSAN PILOTO','Servicio preventivo de motor',5000,3,'Sí'],
       ['GRUA DE 28 T | ENGRASADO','GRUA DE 28 T','Engrasado',250,1,'Sí']
+    ]},
+    VEH_Seguros:{h:COLS.VEH_Seguros, r:[
+      ['TRANSPORTER 2016 | P-2231','TRANSPORTER 2016','QUALITAS','P-2231','Amplia',toSerial('2026-05-10'),toSerial('2027-05-10'),18500,'','DEMO','','']
     ]},
     HER_Vales:{h:COLS.HER_Vales, r:[
       ['S-261204-0910',toSerial('2026-12-04'),'Salida','Solicitado','INFASA','JOSE GRANADOS','ING. ARMANDO DIAZ','','ING. ARMANDO DIAZ (demo)',toSerial('2026-12-04'),'','',3,9,0,'','','Para montaje de lunes',JSON.stringify([{c:'ALT-040',m:M['ALT-040'][1],k:M['ALT-040'][2],u:'PZA',s:4,e:0},{c:'MEN-025',m:M['MEN-025'][1],k:M['MEN-025'][2],u:'PZA',s:3,e:0},{c:'PER-086',m:M['PER-086'][1],k:M['PER-086'][2],u:'PZA',s:2,e:0}])]
@@ -1220,6 +1254,7 @@ const medL = u => { const m = up(u?.Medidor||'KM'); return m==='HRS' ? 'hrs' : m
 const UN = () => (DB[T.vu]?.rows||[]).slice().sort((a,b)=>String(a.Unidad).localeCompare(String(b.Unidad)));
 const unidad = n => (DB[T.vu]?.rows||[]).find(r=>up(r.Unidad)===up(n));
 const SRV = () => DB[T.vs]?.rows || [], GAS = () => DB[T.vg]?.rows || [], PLN = () => DB[T.vp]?.rows || [];
+const SEG = n => (DB[T.vsg]?.rows || []).filter(x=>up(x.Unidad)===up(n)).sort((a,b)=>(toISO(b.Fin)||'').localeCompare(toISO(a.Fin)||''));
 const srvFecha = s => toISO(s.FechaTermino) || toISO(s.FechaInicio) || toISO(s.FechaReporte);
 const daysTo = iso => iso ? Math.round((new Date(iso+'T12:00:00') - new Date(today()+'T12:00:00'))/864e5) : null;
 const addMonths = (iso, m) => { const d=new Date(iso+'T12:00:00'); d.setMonth(d.getMonth()+Number(m)); return d.toISOString().slice(0,10); };
@@ -1307,15 +1342,19 @@ function openUnidad(n){
   sh.innerHTML = `<div class="in"><h3>${esc(u.Unidad)} <span class="pill ${u.Estado==='En taller'?'amber':u.Estado==='Baja'?'gray':'green'}">${esc(u.Estado||'Activa')}</span></h3>
     <div class="kv"><b>Tipo</b><span>${esc(u.Tipo||'—')}</span><b>Marca / modelo</b><span>${esc([u.Marca,u.Modelo,u.Anio].filter(Boolean).join(' · ')||'—')}</span><b>Placas</b><span>${esc(u.Placas||'—')}</span><b>Serie</b><span>${esc(u.Serie||'—')}</span><b>${medL(u)==='hrs'?'Horómetro':'Kilometraje'}</b><span>${medL(u)?num(u.Lectura).toLocaleString('es-MX')+' '+medL(u)+(toISO(u.FechaLectura)?' · '+fmtD(toISO(u.FechaLectura)):''):'Sin medidor'}</span><b>Responsable</b><span>${esc(u.Responsable||'—')}</span>${doc('VenceSeguro','Seguro')}${doc('VenceVerificacion','Verificación')}${doc('VenceTenencia','Tenencia')}</div>
     <div class="kpis"><div class="kpi"><div class="l">Gasto ${anio}</div><div class="v money" style="font-size:18px">${mxn(g.total)}</div><div class="s">${g.nSrv} servicios · ${g.nGas} gastos</div></div><div class="kpi"><div class="l">Costo por ${medL(u)||'unidad'}</div><div class="v money" style="font-size:18px">${g.rec&&medL(u)?mxn(g.total/g.rec):'—'}</div><div class="s">${g.rec?g.rec.toLocaleString('es-MX')+' '+medL(u)+' registrados':'sin recorrido'}${g.lts&&medL(u)==='km'&&g.rec?' · '+(g.rec/g.lts).toFixed(1)+' km/l':''}</div></div></div>
+    ${segHtml(n)}
     <h3 style="font-size:14px;margin:6px 0">Mantenimiento preventivo</h3><ul class="list">${pls.map(({p,e})=>`<li ${can('veh_admin')?`class="tap" data-pl="${esc(p.Clave)}"`:''}><div class="main"><div class="t1">${esc(p.Concepto)}</div><div class="t2">Cada ${[num(p.CadaLectura)?num(p.CadaLectura).toLocaleString('es-MX')+' '+(medL(u)||''):'' , num(p.CadaMeses)?p.CadaMeses+' mes(es)':''].filter(Boolean).join(' o ')}${e?' · '+esc(e.txt):' · inactivo'}</div></div><div class="num">${e?`<span class="pill ${e.cls}">${esc(e.estado)}</span>`:'<span class="pill gray">Inactivo</span>'}</div></li>`).join('') || '<li class="empty">Sin planes preventivos.</li>'}</ul>
     <h3 style="font-size:14px;margin:12px 0 6px">Historial</h3><ul class="list">${hist.map(h=>`<li ${h.s?`class="tap" data-s="${esc(h.s)}"`:''}><div class="main"><div class="t1">${esc(h.t)}</div><div class="t2">${fmtD(h.f)} · ${esc(h.d)}</div></div><div class="num money">${h.m?mxn(h.m):''}</div></li>`).join('') || '<li class="empty">Sin registros.</li>'}</ul>
     <div class="actions" style="flex-direction:column;margin-top:12px">
       ${can('veh_reg')||can('veh_rep')||can('veh_comb')?'<button class="btn red" data-a="reg">Registrar para esta unidad</button>':''}
+      ${can('veh_admin')||can('veh_reg')?'<button class="btn" data-a="seg">Registrar póliza de seguro</button>':''}
       ${can('veh_admin')?'<button class="btn" data-a="plan">Agregar plan preventivo</button><button class="btn" data-a="edit">Editar datos de la unidad</button>':''}
       <button class="btn" data-a="pdf">Expediente en PDF</button>
       <button class="btn ghost" data-a="x">Cerrar</button></div></div>`;
-  sh.onclick = async e => { const t=e.target.closest('[data-a],[data-pl],[data-s]'); if (e.target===sh){ sh.remove(); return; } if (!t) return;
+  sh.onclick = async e => { const t=e.target.closest('[data-a],[data-pl],[data-s],[data-pdf]'); if (e.target===sh){ sh.remove(); return; } if (!t) return;
+    if (t.dataset.pdf!==undefined){ verPoliza(t.dataset.pdf); return; }
     if (t.dataset.s){ sh.remove(); openSrv(t.dataset.s); return; }
+    if (t.dataset.a==='seg'){ sh.remove(); editSeguro(n); return; }
     if (t.dataset.pl){ sh.remove(); editPlan(n, PLN().find(p=>p.Clave===t.dataset.pl)); return; }
     const a=t.dataset.a; if (a==='x'){ sh.remove(); }
     if (a==='reg'){ sh.remove(); rgReset(); $('#rgUni').value=u.Unidad; show('vnuevo'); rgPaint(); }
@@ -1327,10 +1366,11 @@ function openUnidad(n){
 }
 function formSheet(title, fields, onSave){
   const sh = document.createElement('div'); sh.className='sheet';
-  sh.innerHTML = `<div class="in"><h3>${title}</h3>${fields.map(f=> f.type==='textarea' ? `<div class="f"><label for="fs_${f.k}">${f.l}</label><textarea id="fs_${f.k}" rows="4">${esc(f.v??'')}</textarea></div>` : f.type==='select' ? `<div class="f"><label for="fs_${f.k}">${f.l}</label><select id="fs_${f.k}">${f.opts.map(o=>`<option ${String(o)===String(f.v??'')?'selected':''}>${esc(o)}</option>`).join('')}</select></div>` : `<div class="f"><label for="fs_${f.k}">${f.l}</label><input id="fs_${f.k}" type="${f.type||'text'}" ${f.ro?'readonly':''} ${f.type==='number'?'inputmode="decimal" step="any" min="0"':''} value="${esc(f.v??'')}" autocomplete="off" ${f.list?`list="${f.list}"`:''}></div>`).join('')}<div class="actions"><button class="btn ghost" data-a="x">Cancelar</button><button class="btn pri" data-a="ok">Guardar</button></div></div>`;
+  sh.innerHTML = `<div class="in"><h3>${title}</h3>${fields.map(f=> f.type==='textarea' ? `<div class="f"><label for="fs_${f.k}">${f.l}</label><textarea id="fs_${f.k}" rows="4">${esc(f.v??'')}</textarea></div>` : f.type==='file' ? `<div class="f"><label class="photo"><input type="file" id="fs_${f.k}" accept="${f.accept||''}" hidden><span id="fs_${f.k}_t">${f.l}</span></label></div>` : f.type==='select' ? `<div class="f"><label for="fs_${f.k}">${f.l}</label><select id="fs_${f.k}">${f.opts.map(o=>`<option ${String(o)===String(f.v??'')?'selected':''}>${esc(o)}</option>`).join('')}</select></div>` : `<div class="f"><label for="fs_${f.k}">${f.l}</label><input id="fs_${f.k}" type="${f.type||'text'}" ${f.ro?'readonly':''} ${f.type==='number'?'inputmode="decimal" step="any" min="0"':''} value="${esc(f.v??'')}" autocomplete="off" ${f.list?`list="${f.list}"`:''}></div>`).join('')}<div class="actions"><button class="btn ghost" data-a="x">Cancelar</button><button class="btn pri" data-a="ok">Guardar</button></div></div>`;
   document.body.appendChild(sh);
+  fields.filter(f=>f.type==='file').forEach(f=>{ const i=sh.querySelector('#fs_'+f.k); i.onchange=()=>{ sh.querySelector('#fs_'+f.k+'_t').textContent = i.files[0] ? '✓ '+i.files[0].name : f.l; }; });
   sh.onclick = async e => { const a=e.target.dataset.a; if (e.target===sh || a==='x'){ sh.remove(); return; } if (a!=='ok') return;
-    const vals = Object.fromEntries(fields.map(f=>[f.k, sh.querySelector('#fs_'+f.k).value.trim()]));
+    const vals = Object.fromEntries(fields.map(f=>[f.k, f.type==='file' ? (sh.querySelector('#fs_'+f.k).files[0]||null) : sh.querySelector('#fs_'+f.k).value.trim()]));
     e.target.disabled = true; try { if (await onSave(vals) !== false) sh.remove(); else e.target.disabled=false; } catch(err){ e.target.disabled=false; toast('No se guardó: '+err.message,'bad'); } };
 }
 const isoOrNull = s => s ? toSerial(s) : '';
@@ -1348,6 +1388,44 @@ function editUnidad(u){
     if (!u || num(v.Lectura)!==num(u.Lectura)) obj.FechaLectura = toSerial(today());
     if (u){ delete obj.Unidad; await Store.patch(T.vu, u, obj); } else await Store.add(T.vu, [obj]);
     DB[T.vu] = await Store.load(T.vu); toast('Unidad guardada.','ok'); renderMt('vunidades'); renderMt('vinicio');
+  });
+}
+/* ----- Pólizas de seguro ----- */
+function segHtml(n){
+  const L = SEG(n); if (!L.length && !(can('veh_admin')||can('veh_reg'))) return '';
+  const st = f => { const dd = daysTo(toISO(f)); return dd==null ? '' : dd<0 ? '<span class="pill red">Vencida</span>' : dd<=30 ? `<span class="pill amber">Vence en ${dd} días</span>` : '<span class="pill green">Vigente</span>'; };
+  const a = L[0];
+  const act = a ? `<div class="kv"><b>Aseguradora</b><span>${esc(a.Aseguradora||'—')}</span><b>Póliza</b><span>${esc(a.Poliza||'—')}</span><b>Cobertura</b><span>${esc(a.Cobertura||'—')}</span><b>Vigencia</b><span>${fmtD(toISO(a.Inicio))||'—'} al ${fmtD(toISO(a.Fin))||'—'} ${st(a.Fin)}</span><b>Costo</b><span>${num(a.Costo)?mxn(a.Costo):'—'}</span></div>${a.PDF?`<button class="btn" data-pdf="${esc(a.PDF)}" style="width:100%;margin-top:6px">Ver póliza (PDF)</button>`:''}` : '<p class="note">Sin póliza registrada.</p>';
+  const ant = L.slice(1).map(x=>`<li ${x.PDF?`class="tap" data-pdf="${esc(x.PDF)}"`:''}><div class="main"><div class="t1">${esc(x.Aseguradora||'')} · ${esc(x.Poliza||'')}</div><div class="t2">${fmtD(toISO(x.Inicio))} al ${fmtD(toISO(x.Fin))}${x.PDF?' · PDF':''}</div></div><div class="num money">${num(x.Costo)?mxn(x.Costo):''}</div></li>`).join('');
+  return `<h3 style="font-size:14px;margin:12px 0 6px">Seguro</h3>${act}${ant?`<p class="note" style="margin:8px 0 4px">Pólizas anteriores</p><ul class="list">${ant}</ul>`:''}`;
+}
+function verPoliza(u){ if (!u || /^#demo/.test(u)){ toast('En modo demostración el PDF no se sube a SharePoint.','bad'); return; } window.open(u, '_blank', 'noopener'); }
+function editSeguro(n){
+  const prev = SEG(n)[0];
+  formSheet('Póliza de seguro · '+esc(n), [
+    {k:'Aseguradora', l:'Aseguradora', v:prev?.Aseguradora||''}, {k:'Poliza', l:'Número de póliza', v:''},
+    {k:'Cobertura', l:'Cobertura', type:'select', opts:['Amplia','Limitada','Responsabilidad civil','Otra'], v:prev?.Cobertura||'Amplia'},
+    {k:'Inicio', l:'Inicio de vigencia', type:'date', v:prev?toISO(prev.Fin):today()}, {k:'Fin', l:'Fin de vigencia', type:'date', v:''},
+    {k:'Costo', l:'Costo de la póliza (prima total, $)', type:'number', v:''},
+    {k:'PDF', l:'Toca para adjuntar la póliza en PDF', type:'file', accept:'application/pdf'},
+    {k:'Nota', l:'Nota (opcional)', v:''}
+  ], async v => {
+    v.Aseguradora = up(v.Aseguradora); v.Poliza = up(v.Poliza);
+    if (!v.Aseguradora || !v.Poliza || !v.Fin){ toast('Indica aseguradora, número de póliza y fin de vigencia.','bad'); return false; }
+    if (v.Inicio && v.Inicio > v.Fin){ toast('El inicio de vigencia no puede ser posterior al fin.','bad'); return false; }
+    if (!v.PDF){ toast('Adjunta el PDF de la póliza.','bad'); return false; }
+    if (!/pdf/i.test(v.PDF.type) && !/\.pdf$/i.test(v.PDF.name)){ toast('El archivo debe ser PDF.','bad'); return false; }
+    const clave = up(n)+' | '+v.Poliza;
+    if ((DB[T.vsg]?.rows||[]).some(x=>x.Clave===clave)){ toast('Esa póliza ya está registrada para la unidad.','bad'); return false; }
+    toast('Subiendo la póliza…');
+    const nom = ('SEGURO_'+up(n)+'_'+v.Poliza).replace(/[^A-Z0-9]+/g,'_')+'_'+v.Fin+'.pdf';
+    const pdf = await Store.uploadItem(v.PDF, nom, 'Pólizas de seguro');
+    const quien = up(ME?.nombre||USER.name)||USER.email;
+    await Store.add(T.vsg, [{Clave:clave, Unidad:up(n), Aseguradora:v.Aseguradora, Poliza:v.Poliza, Cobertura:v.Cobertura, Inicio:isoOrNull(v.Inicio), Fin:toSerial(v.Fin), Costo:num(v.Costo)||'', PDF:pdf.u, Registro:quien, Nota:v.Nota, Aviso:''}]);
+    if (num(v.Costo)) await Store.add(T.vg, [{Folio:newF('G'), Fecha:toSerial(v.Inicio||today()), Unidad:up(n), Categoria:'Seguro', Concepto:'Póliza '+v.Poliza+' · '+v.Cobertura, Lectura:'', Litros:'', Importe:num(v.Costo), Proveedor:v.Aseguradora, Factura:v.Poliza, Vence:toSerial(v.Fin), Registro:quien, Evidencia:metaStr({fotos:[{u:pdf.u, id:pdf.id||undefined, t:'Póliza de seguro', f:today(), pdf:true}]})}]);
+    DB[T.vu] = await Store.load(T.vu); const u = unidad(n);
+    const vig = toISO(u?.VenceSeguro); if (u && (!vig || v.Fin > vig)) await Store.patch(T.vu, u, {VenceSeguro:toSerial(v.Fin)});
+    await reload(); toast('Póliza registrada.','ok'); openUnidad(n);
   });
 }
 function editPlan(n, p){
@@ -1763,26 +1841,32 @@ $('#mmAmb').onchange=renderMM; $('#mmBuscar').oninput=renderMM; $('#kBuscar').on
 $('#btnSync').onclick=async()=>{ if(!DB[T.mov]) return; const n=await flushQueue(); await reload(); toast(n?n+' vale(s) pendientes enviados.':'Datos actualizados.','ok'); };
 $('#btnMenu').onclick=()=>{
   const s=document.createElement('div'); s.className='sheet';
-  s.innerHTML=`<div class="in"><h3>Configuración</h3><p class="note">${Store===DemoStore?'Modo demostración (datos de ejemplo en este equipo).':'Conectado como '+esc(USER.email)+' · '+esc(CFG.fileName||'')}</p><p class="note">Rol: <b>${esc(ME?ME.rol:'—')}</b>${ME&&ME.obras!=='TODAS'?' · '+esc(ME.obras.join(', ')):''} · Versión ${APP_VERSION}</p><div class="actions" style="flex-direction:column">${hasHer()&&hasMt()?'<button class="btn" data-a="home">Menú principal</button>':''}${can('usuarios')?'<button class="btn pri" data-a="usr">Usuarios y permisos</button>':''}<button class="btn" data-a="cat">Catálogo y stock</button>${Store===DemoStore?'<select id="demoRol" class="btn" style="text-align:center">'+Object.keys(ROLDEF).map(k=>`<option ${ME&&ME.rol===k?'selected':''}>${k}</option>`).join('')+'</select>':''}<button class="btn" data-a="cfg">Cambiar conexión o archivo</button>${Store===DemoStore?'<button class="btn" data-a="reset">Reiniciar datos de ejemplo</button>':'<button class="btn" data-a="out">Cerrar sesión</button>'}<button class="btn ghost" data-a="x">Cerrar</button></div></div>`;
+  s.innerHTML=`<div class="in"><h3>Configuración</h3><p class="note">${Store===DemoStore?'Modo demostración (datos de ejemplo en este equipo).':'Conectado como '+esc(USER.email)+' · '+esc(CFG.fileName||'')}</p><p class="note">Rol: <b>${esc(ME?ME.rol:'—')}</b>${ME&&ME.obras!=='TODAS'?' · '+esc(ME.obras.join(', ')):''} · Versión ${APP_VERSION}</p><div class="actions" style="flex-direction:column">${hasHer()&&hasMt()?'<button class="btn" data-a="home">Menú principal</button>':''}${can('usuarios')?'<button class="btn pri" data-a="usr">Usuarios y permisos</button>':''}<button class="btn" data-a="cat">Catálogo y stock</button>${Store===DemoStore?'<select id="demoRol" class="btn" style="text-align:center">'+Object.keys(ROL_HER).flatMap(h=>Object.keys(ROL_MT).map(m=>[h,m])).filter(([h,m])=>h!=='Sin acceso'||m!=='Sin acceso').map(([h,m])=>`<option value="${h} | ${m}" ${ME&&ME.rolHer===h&&ME.rolMt===m?'selected':''}>${esc(rolTxt(h,m))}</option>`).join('')+'</select>':''}<button class="btn" data-a="cfg">Cambiar conexión o archivo</button>${Store===DemoStore?'<button class="btn" data-a="reset">Reiniciar datos de ejemplo</button>':'<button class="btn" data-a="out">Cerrar sesión</button>'}<button class="btn ghost" data-a="x">Cerrar</button></div></div>`;
   s.onclick=async e=>{ const a=e.target.dataset.a; if(e.target===s||a==='x'){ s.remove(); return; }
     if(a==='home'){ s.remove(); show('menu'); }
     if(a==='usr'){ s.remove(); show('usuarios'); }
     if(a==='cat'){ s.remove(); show('catalogo'); }
     if(a==='cfg'){ s.remove(); ls.set('ga_mode',''); show('setup'); }
     if(a==='reset'){ localStorage.removeItem(DemoStore.key); s.remove(); await reload(); toast('Datos de ejemplo reiniciados.','ok'); }
-    if(a==='out'){ ls.set('ga_mode',''); s.remove(); await msalApp.logoutRedirect({account}); } };
+    if(a==='out'){ ls.set('ga_mode',''); s.remove(); (EN_MARCO ? await msalApp.logoutPopup({account}) : await msalApp.logoutRedirect({account})); } };
   document.body.appendChild(s);
   const dr = s.querySelector('#demoRol'); if (dr) dr.onclick = e => e.stopPropagation(), dr.onchange = async()=>{ ls.set('ga_demo_rol', dr.value); s.remove(); await resolveMe(); renderAll(); resetVale(); goHome(); toast('Viendo la app como: '+dr.value,'ok'); };
 };
 
 /* ---------------- Arranque ---------------- */
 async function startDemo(){ Store=DemoStore; USER={name:'Usuario de prueba', email:''}; ls.set('ga_mode','demo'); await reload(); await resolveMe(); renderAll(); resetVale(); goHome(); }
-async function startGraph(){
+async function startGraph(gesto){
   if (!window.msal){ throw new Error('No cargó el inicio de sesión de Microsoft. Revisa la conexión.'); }
   msalApp = new msal.PublicClientApplication({ auth:{ clientId:CFG.clientId, authority:'https://login.microsoftonline.com/'+CFG.tenantId, redirectUri: location.origin+location.pathname }, cache:{ cacheLocation:'localStorage' } });
   if (msalApp.initialize) await msalApp.initialize();
   const res = await msalApp.handleRedirectPromise();
   account = res?.account || msalApp.getAllAccounts()[0];
+  if (!account && EN_MARCO){
+    if (!gesto) throw new Error('Toca «Entrar con Microsoft 365» para iniciar sesión.');
+    setStatus('Abriendo inicio de sesión de Microsoft…');
+    try { account = (await msalApp.loginPopup({scopes:SCOPES})).account; }
+    catch(e){ throw new Error('No se pudo abrir la ventana de inicio de sesión dentro de esta página. Permite ventanas emergentes o usa el vínculo para abrir la app aparte.'); }
+  }
   if (!account){ setStatus('Abriendo inicio de sesión de Microsoft…'); await msalApp.loginRedirect({scopes:SCOPES}); return; }
   msalApp.setActiveAccount(account);
   Store = GraphStore;
@@ -1796,14 +1880,16 @@ async function startGraph(){
 }
 $('#btnDemo').onclick=startDemo;
 $('#naRetry').onclick=async()=>{ await reload(); await resolveMe(); if (ME){ renderAll(); resetVale(); goHome(); } else toast('Tu cuenta aún no tiene acceso.','bad'); };
-$('#naOut').onclick=async()=>{ ls.set('ga_mode',''); await msalApp.logoutRedirect({account}); };
+$('#naOut').onclick=async()=>{ ls.set('ga_mode',''); if (EN_MARCO) await msalApp.logoutPopup({account}); else await msalApp.logoutRedirect({account}); };
 $('#btnConnect').onclick=async()=>{
   CFG.clientId=PRESET.clientId||$('#cfgClient').value.trim(); CFG.tenantId=PRESET.tenantId||$('#cfgTenant').value.trim(); CFG.link=PRESET.link||$('#cfgLink').value.trim();
   if(!CFG.clientId||!CFG.tenantId||!CFG.link){ $('#setupMsg').innerHTML='<p class="note" style="color:var(--red)">Completa los tres campos.</p>'; return; }
   ls.set('ga_cfg',CFG); ls.set('ga_mode','graph');
-  try{ await startGraph(); }catch(e){ $('#setupMsg').innerHTML=`<p class="note" style="color:var(--red)">${esc(e.message)}</p>`; setStatus('Sin conectar'); }
+  try{ await startGraph(true); }catch(e){ $('#setupMsg').innerHTML=`<p class="note" style="color:var(--red)">${esc(e.message)}</p>${EN_MARCO?'<p class="note">'+LINK_NUEVA()+'</p>':''}`; setStatus('Sin conectar'); }
 };
 (async()=>{
+  // Ventana emergente de inicio de sesión: no arrancar la app; la ventana que la abrió toma el resultado y la cierra.
+  if (window.opener && window.opener !== window && /(^|[#&])(code|error)=/.test(location.hash.slice(1))){ setStatus('Completando inicio de sesión…'); return; }
   if (PRESET.clientId && PRESET.tenantId && PRESET.link) $$('#v-setup .f, #v-setup .card .note').forEach(e=>e.hidden=true);
   paintQueue(); $('#cfgClient').value=CFG.clientId||''; $('#cfgTenant').value=CFG.tenantId||''; $('#cfgLink').value=CFG.link||'';
   const mode = ls.get('ga_mode','') || new URLSearchParams(location.search).get('modo');
@@ -1811,7 +1897,7 @@ $('#btnConnect').onclick=async()=>{
     if (mode==='demo') await startDemo();
     else if (mode==='graph' && CFG.clientId) await startGraph();
     else show('setup');
-  }catch(e){ show('setup'); $('#setupMsg').innerHTML=`<p class="note" style="color:var(--red)">${esc(e.message)}</p>`; setStatus('Sin conectar'); }
+  }catch(e){ show('setup'); $('#setupMsg').innerHTML=`<p class="note" style="color:var(--red)">${esc(e.message)}</p>${EN_MARCO?'<p class="note">'+LINK_NUEVA()+'</p>':''}`; setStatus('Sin conectar'); }
 })();
 </script>
 </body>
