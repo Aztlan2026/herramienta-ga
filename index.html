@@ -455,7 +455,7 @@ nav.tabs button.cta[aria-selected="true"]{color:var(--red)}
    Control de Herramienta · Grupo Aztlán
    Base de datos: libro de Excel en OneDrive/SharePoint (Microsoft Graph)
    ========================================================= */
-const APP_VERSION = '2.1.1';
+const APP_VERSION = '2.1.2';
 /* ====== CONFIGURACIÓN DE LA EMPRESA (la llena TI una sola vez) ======
    Si se llenan estos tres datos, el personal solo toca «Entrar con Microsoft 365». */
 const PRESET = {
@@ -800,7 +800,7 @@ function compute(){
 }
 const obraNames = () => [...new Set([...DB[T.obr].rows.filter(r=>String(r.Estado||'Activa')!=='Cerrada').map(r=>up(r.Obra)), ...OB.filter(o=>o.unidades>0).map(o=>o.obra)])].filter(n=>n && n!=='TALLER').sort();
 const saldoEn = (obra, cod) => { const o=OB.find(x=>x.obra===up(obra)); const r=o&&o.falt.find(f=>String(f.codigo)===String(cod)); return r?r.saldo:0; };
-const enTaller = m => Math.max(0, num(m.StockTotal) - Math.max(0, NET.get(String(m.Codigo))||0));
+const enTaller = m => Math.max(0, num(m.StockTotal) - (NET.get(String(m.Codigo))||0)); // igual que XAMPP: stock − Σ movimientos (mín. 0)
 const matLabel = m => `${m.Codigo} · ${m.Descripcion}`;
 function pickMat(v){ v=String(v||'').trim(); if(!v) return null; const c=v.split(' · ')[0].trim(); return MAT.get(c) || MATD.get(up(v)) || MATD.get(up(v.split(' · ').slice(1).join(' · '))) || null; }
 
