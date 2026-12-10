@@ -308,7 +308,9 @@ nav.tabs button.cta[aria-selected="true"]{color:var(--red)}
         <div class="f"><label for="rgCon">Concepto</label><input id="rgCon" list="dlCon" placeholder="Servicio preventivo de motor, frenos…" autocomplete="off"></div>
         <div class="f" id="rgProgF"><label for="rgProg">Fecha programada</label><input type="date" id="rgProg"></div>
       </div>
-      <div data-k="falla"><div class="f"><label for="rgFalla">Describe la falla</label><textarea id="rgFalla" rows="3" placeholder="Qué pasa, desde cuándo, si la unidad puede circular"></textarea></div></div>
+      <div data-k="falla"><div class="f"><label for="rgFalla">Describe la falla</label><textarea id="rgFalla" rows="3" placeholder="Qué pasa, desde cuándo, si la unidad puede circular"></textarea></div>
+        <div class="f"><label for="rgRepNom">Nombre de quien reporta *</label><input id="rgRepNom" autocomplete="off" placeholder="Nombre completo"></div>
+        <div class="f"><label>Firma de quien reporta *</label><div class="sig req" id="rgFirmaBox" style="cursor:pointer;min-height:90px;display:flex;align-items:center;justify-content:center;border:1.5px dashed var(--line);border-radius:12px;padding:8px"><span id="rgFirmaTxt" class="hint" style="margin:0">Toca para firmar</span></div></div></div>
       <div data-k="gas"><div class="row2"><div class="f"><label for="rgCat">Categoría</label><select id="rgCat"><option>Llantas</option><option>Refacciones</option><option>Seguro</option><option>Verificación</option><option>Tenencia y derechos</option><option>Otro</option></select></div><div class="f" id="rgVenceF"><label for="rgVence">Vence</label><input type="date" id="rgVence"></div></div>
         <div class="f"><label for="rgGCon">Concepto</label><input id="rgGCon" autocomplete="off" placeholder="Ej. 4 llantas 11R22.5, póliza anual…"></div></div>
       <div data-k="comb"><div class="row2"><div class="f"><label for="rgLts">Litros</label><input id="rgLts" type="number" inputmode="decimal" min="0" step="0.01"></div><div class="f"><label for="rgImpC">Importe</label><input id="rgImpC" type="number" inputmode="decimal" min="0" step="0.01"></div></div></div>
@@ -455,7 +457,7 @@ nav.tabs button.cta[aria-selected="true"]{color:var(--red)}
    Control de Herramienta · Grupo Aztlán
    Base de datos: libro de Excel en OneDrive/SharePoint (Microsoft Graph)
    ========================================================= */
-const APP_VERSION = '2.3.0';
+const APP_VERSION = '2.4.0';
 /* Dentro de un marco (página de SharePoint, Teams, etc.) Microsoft no permite el inicio de sesión por redirección: se usa ventana emergente. */
 const EN_MARCO = (() => { try { return window.self !== window.top; } catch(e){ return true; } })();
 const LINK_NUEVA = () => `<a href="${esc(location.href.split('#')[0])}" target="_blank" rel="noopener">Abrir la app en una ventana nueva</a>`;
@@ -467,7 +469,8 @@ const PRESET = {
   tenantId: '2947f650-dfc0-4229-80b9-563e57f79f37',   // Id. de directorio (inquilino) de Grupo Aztlán
   link: 'https://grupoaztlan.sharepoint.com/sites/Mantenimiento/Documentos%20compartidos/Control%20de%20Herramienta/Base_Control_Herramienta.xlsx',   // Base de datos en SharePoint (sitio Mantenimiento)
   driveId: 'b!GRHRXiPIi0GXvjQfsv2WE-jtMHUV2cZPv8JX13oNbIwaXjdZK4D9RqtpGQcy0o2U',   // Biblioteca «Documentos compartidos» del sitio Mantenimiento
-  itemId: '01YXHWAL55HBLQQA2XMVB2GGA65W5CP5MA'      // Archivo Base_Control_Herramienta.xlsx
+  itemId: '01YXHWAL55HBLQQA2XMVB2GGA65W5CP5MA',      // Archivo Base_Control_Herramienta.xlsx
+  correoFallas: ['produccion@grupoaztlan.com.mx']   // Correos que reciben automáticamente cada reporte de falla en PDF (Producción)
 };
 const TALLER = 'TALLER (GENERAL)';
 const SCOPES = ['User.Read', 'Files.ReadWrite.All'];
@@ -629,6 +632,11 @@ const GraphStore = {
     return (r.headers.get('content-type')||'').includes('json') ? r.json() : r;
   },
   wb(p){ return `/drives/${CFG.driveId}/items/${CFG.itemId}/workbook${p}`; },
+  async tokenPara(scopes){
+    const req = {scopes, account: msalApp.getActiveAccount() || account};
+    try { return (await msalApp.acquireTokenSilent(req)).accessToken; }
+    catch(e){ return (await msalApp.acquireTokenPopup(req)).accessToken; }
+  },
   async resolve(link){
     let it = null;
     if (PRESET.driveId && PRESET.itemId && link.trim() === PRESET.link){ try { it = await this.g(`/drives/${PRESET.driveId}/items/${PRESET.itemId}`); } catch(e){ it = null; } }
@@ -1440,9 +1448,10 @@ function editPlan(n, p){
   });
 }
 /* ----- Registro ----- */
-let RG = 'srv', RG_FILES = [];
+let RG = 'srv', RG_FILES = [], RG_FIRMA = null;
 const RGT = { srv:{t:'Servicio', cap:'veh_reg'}, comb:{t:'Combustible', cap:'veh_comb'}, gas:{t:'Otro gasto', cap:'veh_reg'}, falla:{t:'Reportar falla', cap:'veh_rep'} };
-function rgReset(){ RG_FILES=[]; ['#rgLec','#rgCon','#rgProg','#rgFalla','#rgGCon','#rgLts','#rgImpC','#rgMO','#rgRef','#rgImpG','#rgProv','#rgFac','#rgNota','#rgVence'].forEach(id=>$(id).value=''); $('#rgFecha').value=today(); $('#rgFotoTxt').textContent='Fotos o comprobante (opcional, puedes elegir varias)'; if (!can(RGT[RG].cap)) RG = Object.keys(RGT).find(k=>can(RGT[k].cap)) || 'falla'; }
+function rgFirmaPaint(){ const b=$('#rgFirmaBox'); if (!b) return; b.innerHTML = RG_FIRMA ? `<img src="${RG_FIRMA}" alt="Firma de quien reporta" style="max-height:80px;max-width:100%">` : '<span class="hint" style="margin:0">Toca para firmar</span>'; b.classList.toggle('done', !!RG_FIRMA); }
+function rgReset(){ RG_FILES=[]; RG_FIRMA=null; rgFirmaPaint(); $('#rgRepNom').value = up(ME?.nombre||USER.name||''); ['#rgLec','#rgCon','#rgProg','#rgFalla','#rgGCon','#rgLts','#rgImpC','#rgMO','#rgRef','#rgImpG','#rgProv','#rgFac','#rgNota','#rgVence'].forEach(id=>$(id).value=''); $('#rgFecha').value=today(); $('#rgFotoTxt').textContent='Fotos o comprobante (opcional, puedes elegir varias)'; if (!can(RGT[RG].cap)) RG = Object.keys(RGT).find(k=>can(RGT[k].cap)) || 'falla'; }
 function rgPaint(){
   if (!can(RGT[RG].cap)) RG = Object.keys(RGT).find(k=>can(RGT[k].cap)) || 'falla';
   $('#rgTipo').innerHTML = Object.entries(RGT).filter(([,x])=>can(x.cap)).map(([k,x])=>`<button type="button" data-k="${k}" aria-pressed="${k===RG}">${x.t}</button>`).join('');
@@ -1460,11 +1469,31 @@ function rgPaint(){
 function rgUniHint(){ const u = unidad($('#rgUni').value); const m = medL(u); $('#rgLecF').hidden = !m; $('#rgLecL').textContent = m==='hrs' ? 'Horómetro (hrs)' : 'Kilometraje'; $('#rgUniHint').textContent = u ? [u.Tipo, u.Marca, u.Placas, m&&num(u.Lectura)?'última lectura '+num(u.Lectura).toLocaleString('es-MX')+' '+m:''].filter(Boolean).join(' · ') : ''; }
 $('#rgUni').onchange = rgUniHint; $('#rgEst').onchange = () => { $('#rgProgF').hidden = !['Programado','Reportado'].includes($('#rgEst').value); }; $('#rgCat').onchange = () => { $('#rgVenceF').hidden = !['Seguro','Verificación','Tenencia y derechos'].includes($('#rgCat').value); };
 $('#rgFoto').onchange = async () => { const fs=[...$('#rgFoto').files]; if (!fs.length) return; for (const f of fs){ const b = /^image\//.test(f.type) ? await shrink(f) : f; b.nombre = f.name; RG_FILES.push(b); } $('#rgFoto').value=''; $('#rgFotoTxt').textContent = RG_FILES.length+' archivo(s) listo(s) · toca para agregar más'; };
+function padFirma(titulo, onOk){
+  const sh = document.createElement('div'); sh.className='sheet';
+  sh.innerHTML = `<div class="in"><h3>Firma · ${esc(titulo)}</h3><canvas class="pad" id="pad" aria-label="Recuadro de firma"></canvas><p class="note" style="margin:6px 0 12px">Firme con el dedo dentro del recuadro.</p><div class="actions"><button class="btn" data-a="clr">Limpiar</button><button class="btn pri" data-a="ok">Guardar firma</button></div><div class="actions" style="margin-top:8px"><button class="btn ghost" data-a="x">Cancelar</button></div></div>`;
+  document.body.appendChild(sh);
+  const c = sh.querySelector('#pad'), dpr = window.devicePixelRatio||1, b = c.getBoundingClientRect();
+  c.width = Math.round(b.width*dpr); c.height = Math.round(b.height*dpr);
+  const g = c.getContext('2d'); g.scale(dpr,dpr); g.lineWidth=2.4; g.lineCap='round'; g.lineJoin='round'; g.strokeStyle='#0B1F4D'; g.fillStyle='#0B1F4D';
+  let drawing=false, inked=false, last=null;
+  const pt = e => { const q=c.getBoundingClientRect(); return [e.clientX-q.left, e.clientY-q.top]; };
+  c.onpointerdown = e => { e.preventDefault(); drawing=true; try{ c.setPointerCapture(e.pointerId); }catch(_){} last=pt(e); g.beginPath(); g.arc(last[0],last[1],1.2,0,7); g.fill(); inked=true; };
+  c.onpointermove = e => { if(!drawing) return; const p=pt(e); g.beginPath(); g.moveTo(last[0],last[1]); g.lineTo(p[0],p[1]); g.stroke(); last=p; inked=true; };
+  c.onpointerup = c.onpointercancel = () => { drawing=false; };
+  sh.onclick = e => { const a=e.target.dataset.a; if(e.target===sh||a==='x'){ sh.remove(); return; }
+    if(a==='clr'){ g.clearRect(0,0,c.width,c.height); inked=false; }
+    if(a==='ok'){ if(!inked){ toast('Falta la firma.','bad'); return; } onOk(trimSig(c)); sh.remove(); } };
+}
+$('#rgFirmaBox').onclick = () => padFirma('Quien reporta la falla', d => { RG_FIRMA = d; rgFirmaPaint(); });
+const dataUrlBlob = d => { const [h, b64] = d.split(','); const bin = atob(b64), u = new Uint8Array(bin.length); for (let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); return new Blob([u], {type:(h.match(/data:([^;]+)/)||[])[1]||'image/png'}); };
 $('#rgSave').onclick = async () => {
   const u = unidad($('#rgUni').value), fecha = $('#rgFecha').value, lec = num($('#rgLec').value), nota = $('#rgNota').value.trim(), quien = up(USER.name)||USER.email||'demo';
   if (!u){ toast('Elige la unidad.','bad'); return; } if (!fecha){ toast('Indica la fecha.','bad'); return; }
   if (lec && medL(u) && num(u.Lectura) && lec < num(u.Lectura) && $('#rgSave').dataset.ok!=='1'){ $('#rgSave').dataset.ok='1'; toast(`La lectura es menor a la última registrada (${num(u.Lectura).toLocaleString('es-MX')}). Toca Guardar otra vez para confirmar.`,'bad'); return; }
+  if (RG==='falla'){ if (!$('#rgFalla').value.trim()){ toast('Describe la falla.','bad'); return; } if (!up($('#rgRepNom').value)){ toast('Escribe el nombre de quien reporta.','bad'); $('#rgRepNom').focus(); return; } if (!RG_FIRMA){ toast('Falta la firma de quien reporta.','bad'); return; } }
   $('#rgSave').dataset.ok=''; const F = toSerial(fecha), b=$('#rgSave'); b.disabled=true;
+  let nuevaFalla = null;
   try {
     const subidas = await subirFotos(RG_FILES, u.Unidad, RG==='falla' ? 'Reporte de falla' : RG==='srv' ? 'Evidencia' : 'Comprobante');
     const url = subidas[0]?.u || '';
@@ -1474,6 +1503,8 @@ $('#rgSave').onclick = async () => {
       if (RG==='falla' && !$('#rgFalla').value.trim()){ toast('Describe la falla.','bad'); b.disabled=false; return; }
       const mo = num($('#rgMO').value), rf = num($('#rgRef').value);
       const row = {Folio:newF('OS'), Unidad:u.Unidad, Tipo: RG==='falla'?'Correctivo':$('#rgSTipo').value, Concepto:con, Estatus:est, FechaReporte:F, Reporto:quien, FechaProgramada:isoOrNull($('#rgProg').value), FechaInicio: ['En proceso','Esperando refacción','Terminado'].includes(est)?F:'', FechaTermino: est==='Terminado'?F:'', Lectura:lec||'', Proveedor:up($('#rgProv').value), CostoManoObra:mo||'', CostoRefacciones:rf||'', CostoTotal:(mo+rf)||'', Factura:$('#rgFac').value.trim(), Responsable: RG==='srv'?quien:'', Nota: RG==='falla' ? [$('#rgFalla').value.trim(), nota].filter(Boolean).join(' · ') : nota, Evidencia: metaStr({fotos:subidas, falla: RG==='falla' ? $('#rgFalla').value.trim() : ''})};
+      if (RG==='falla'){ const nomR = up($('#rgRepNom').value); const fr = await Store.uploadItem(dataUrlBlob(RG_FIRMA), 'FIRMA_REPORTE_'+row.Folio+'.png', 'Evidencias mantenimiento');
+        row.Reporto = nomR; row.Evidencia = metaStr({fotos:subidas, falla:$('#rgFalla').value.trim(), firmaRep:{u:fr.u, id:fr.id||undefined, d: fr.id ? undefined : RG_FIRMA, n:nomR, f:new Date().toISOString()}, capturo: quien}); nuevaFalla = {folio:row.Folio, firma:RG_FIRMA}; }
       await Store.add(T.vs, [row]);
       if (est==='En proceso' || est==='Esperando refacción') await Store.patch(T.vu, u, {Estado:'En taller'});
     } else {
@@ -1485,7 +1516,8 @@ $('#rgSave').onclick = async () => {
       if (vence && !$('#rgVenceF').hidden){ const k = {Seguro:'VenceSeguro', 'Verificación':'VenceVerificacion', 'Tenencia y derechos':'VenceTenencia'}[cat]; if (k){ DB[T.vu] = await Store.load(T.vu); await Store.patch(T.vu, unidad(u.Unidad), {[k]:toSerial(vence)}); } }
     }
     if (lec && medL(u) && lec >= num(u.Lectura)){ DB[T.vu] = await Store.load(T.vu); await Store.patch(T.vu, unidad(u.Unidad), {Lectura:lec, FechaLectura:F}); }
-    await reload(); toast(RG==='falla' ? 'Reporte enviado a mantenimiento.' : 'Registro guardado.', 'ok'); rgReset(); show(can('veh_ver') ? (RG==='comb'||RG==='gas' ? 'vunidades' : 'vservicios') : 'vnuevo');
+    await reload(); toast(RG==='falla' ? 'Reporte enviado a mantenimiento.' : 'Registro guardado.', 'ok'); rgReset();
+    if (nuevaFalla){ const sF = SRV().find(x=>String(x.Folio)===nuevaFalla.folio); if (sF) postFalla(sF, nuevaFalla.firma); } show(can('veh_ver') ? (RG==='comb'||RG==='gas' ? 'vunidades' : 'vservicios') : 'vnuevo');
   } catch(err){ toast('No se guardó: '+err.message+'. Revisa la conexión e intenta de nuevo.','bad'); }
   b.disabled=false;
 };
@@ -1515,11 +1547,13 @@ function openSrv(folio){
       ${can('veh_reg') && s.Estatus!=='Cancelado' ? '<button class="btn" data-a="edit">Editar costos y datos</button>' : ''}
       <button class="btn red" data-a="bit">Reporte para bitácora (PDF con fotos)</button>
       ${can('veh_reg') || can('veh_rep') ? '<button class="btn" data-a="fotos">Agregar fotos</button>' : ''}
+      ${esFalla(s) ? '<button class="btn pri" data-a="falla">Reporte de falla en PDF</button>' : ''}
       <button class="btn" data-a="pdf">Orden de servicio en PDF</button>
       ${can('veh_reg') && ABIERTOS.includes(s.Estatus) ? '<button class="btn" data-a="cancel">Cancelar servicio</button>' : ''}
       <button class="btn ghost" data-a="x">Cerrar</button></div></div>`;
   sh.onclick = async e => { const t=e.target; if (t===sh || t.dataset.a==='x'){ sh.remove(); return; }
     if (t.dataset.a==='pdf') pdfOrden(s);
+    if (t.dataset.a==='falla'){ t.disabled=true; const tx=t.textContent; t.textContent='Preparando PDF…'; try { await pdfFalla(s); } finally { t.disabled=false; t.textContent=tx; } }
     if (t.dataset.a==='bit'){ t.disabled=true; const tx=t.textContent; t.textContent='Preparando PDF…'; try { await pdfBitacora(s); } finally { t.disabled=false; t.textContent=tx; } }
     if (t.dataset.a==='fotos'){ sh.remove(); agregarFotos(s); }
     if (t.dataset.a==='edit'){ sh.remove(); editSrv(s); }
@@ -1715,6 +1749,63 @@ async function pdfServiciosEstatus(lista, titulo){ if (!needPdf()) return; if (!
 }
 $('#svPdf').onclick = () => pdfServiciosEstatus(svFiltrados(), 'Filtro: '+$$('#svChips button[aria-pressed=true]')[0]?.textContent.split(' · ')[0]+($('#svUni').value?' · Unidad: '+$('#svUni').value:'')+($('#svTipo').value?' · Tipo: '+$('#svTipo').value:''));
 $('#rpPdfS').onclick = () => { const [de,a] = rango($('#rpPer').value), uu=$('#rpUni').value, inR = f => f && (!de || f>=de) && (!a || f<=a); pdfServiciosEstatus(SRV().filter(s=>(!uu||up(s.Unidad)===up(uu)) && inR(toISO(s.FechaReporte)||srvFecha(s))), 'Periodo: '+perTxt()+(uu?' · Unidad: '+uu:'')); };
+/* ----- Reporte de falla (PDF y correo a Producción) ----- */
+const esFalla = s => !!metaDe(s).firmaRep || (s.Tipo==='Correctivo' && /falla reportada/i.test(String(s.Concepto||'')));
+async function firmaParaPdf(fr, enMemoria){
+  try { let d = enMemoria || fr?.d; if (!d && fr?.id && Store.fileBlob){ d = await blobToDataUrl(await Store.fileBlob(fr.id)); } if (!d) return null;
+    const im = new Image(); im.src = d; await im.decode(); return {data:d, w:im.naturalWidth, h:im.naturalHeight}; } catch(e){ return null; }
+}
+async function pdfFalla(s, opt={}){ if (!needPdf()) return null; const u = unidad(s.Unidad) || {}; const me = metaDe(s);
+  const P = pdfBase('REPORTE DE FALLA', s.Folio, 'Mantenimiento de unidades'); const {doc,W,H,M}=P; P.head();
+  doc.setTextColor(22,32,46); doc.setFont('helvetica','bold'); doc.setFontSize(15); doc.text('Reporte de falla · '+s.Unidad, M, 102); doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.setTextColor(90,100,110); doc.text('Estatus actual: '+(s.Estatus||'Reportado'), M, 117);
+  const fh = me.firmaRep?.f ? new Date(me.firmaRep.f) : null;
+  const kv = [['Unidad', s.Unidad], ['Tipo / marca / modelo', [u.Tipo,u.Marca,u.Modelo,u.Anio].filter(Boolean).join(' · ')||'—'], ['Placas / serie', [u.Placas,u.Serie].filter(Boolean).join(' · ')||'—'], ['Lectura al reportar', num(s.Lectura)?num(s.Lectura).toLocaleString('es-MX')+' '+medL(u):'—'], ['Fecha del reporte', fmtD(toISO(s.FechaReporte)) + (fh ? ' · '+fh.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'}) : '')], ['Reportó', nomRep(s)||'—']];
+  doc.autoTable({startY:128, margin:{left:M,right:M}, theme:'plain', body:kv, styles:{fontSize:9.5,cellPadding:4}, columnStyles:{0:{fontStyle:'bold',textColor:[74,86,104],cellWidth:150}}});
+  let y = doc.lastAutoTable.finalY + 16;
+  doc.setFont('helvetica','bold'); doc.setFontSize(10); doc.setTextColor(29,53,102); doc.text('DESCRIPCIÓN DE LA FALLA', M, y); y += 14; doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.setTextColor(22,32,46);
+  const desc = me.falla || s.Nota || 'Sin descripción.'; const extra = s.Nota && me.falla && s.Nota !== me.falla ? String(s.Nota).replace(me.falla,'').replace(/^\s*·\s*/,'') : '';
+  for (const ln of doc.splitTextToSize(desc + (extra ? '\n\nNota: '+extra : ''), W-2*M)){ if (y > H-200){ doc.addPage(); P.head(); y = 100; } doc.text(ln, M, y); y += 12; }
+  const fotos = me.fotos.filter(f=>!f.pdf);
+  if (fotos.length){ y += 10; doc.setFont('helvetica','bold'); doc.setFontSize(10); doc.setTextColor(29,53,102); doc.text(`EVIDENCIA FOTOGRÁFICA (${fotos.length})`, M, y); y += 10;
+    const gap = 14, bw = (W-2*M-gap)/2, bh = 170; let col = 0;
+    for (let i=0;i<fotos.length;i++){ if (col===0 && y + bh + 20 > H-170){ doc.addPage(); P.head(); y = 96; }
+      const x = M + col*(bw+gap); doc.setDrawColor(210); doc.rect(x, y, bw, bh);
+      try { const im = await imgParaPdf(fotos[i]); if (!im) throw 0; const k = Math.min((bw-6)/im.w, (bh-6)/im.h), w = im.w*k, h = im.h*k; doc.addImage(im.data, 'JPEG', x+(bw-w)/2, y+(bh-h)/2, w, h); }
+      catch(e){ doc.setFontSize(8.5); doc.setTextColor(140); doc.text('Imagen no disponible', x+bw/2, y+bh/2, {align:'center'}); }
+      col++; if (col===2){ col=0; y += bh + 14; } }
+    if (col===1) y += bh + 14; }
+  if (y > H-190){ doc.addPage(); P.head(); y = 110; }
+  y += 30; const sw = 220, x = M;
+  const fi = await firmaParaPdf(me.firmaRep, opt.firma);
+  if (fi){ const k = Math.min((sw-10)/fi.w, 60/fi.h); doc.addImage(fi.data, 'PNG', x+(sw-fi.w*k)/2, y+60-fi.h*k, fi.w*k, fi.h*k); }
+  doc.setDrawColor(60); doc.line(x, y+64, x+sw, y+64); doc.setFont('helvetica','bold'); doc.setFontSize(8.5); doc.setTextColor(22,32,46); doc.text(String(nomRep(s)||'').toUpperCase(), x+sw/2, y+76, {align:'center'}); doc.setFont('helvetica','normal'); doc.setFontSize(7.5); doc.setTextColor(60); doc.text('Reportó (nombre y firma)', x+sw/2, y+88, {align:'center'});
+  const x2 = W-M-sw; doc.line(x2, y+64, x2+sw, y+64); doc.text('Recibe (mantenimiento)', x2+sw/2, y+88, {align:'center'});
+  P.foot();
+  const name = 'Reporte_falla_'+String(s.Folio).replace(/[^\w-]+/g,'_')+'.pdf';
+  if (opt.blob) return {blob: doc.output('blob'), name};
+  await sharePdf(doc, name); return null;
+}
+async function enviarFallaCorreo(s, pdf){
+  const para = (PRESET.correoFallas||[]).filter(Boolean); if (!para.length || Store===DemoStore) return 'omitido';
+  const tk = await GraphStore.tokenPara(['Mail.Send']);
+  const b64 = await new Promise((ok,ko)=>{ const r=new FileReader(); r.onload=()=>ok(String(r.result).split(',')[1]); r.onerror=ko; r.readAsDataURL(pdf.blob); });
+  const me = metaDe(s), u = unidad(s.Unidad) || {};
+  const html = `<p>Se registró un <b>reporte de falla</b> en la app de Mantenimiento.</p><table cellpadding="4" style="font-family:Arial;font-size:13px"><tr><td><b>Folio</b></td><td>${esc(s.Folio)}</td></tr><tr><td><b>Unidad</b></td><td>${esc(s.Unidad)} ${esc([u.Tipo,u.Placas].filter(Boolean).join(' · '))}</td></tr><tr><td><b>Fecha</b></td><td>${fmtD(toISO(s.FechaReporte))}</td></tr><tr><td><b>Reportó</b></td><td>${esc(nomRep(s))}</td></tr><tr><td valign="top"><b>Falla</b></td><td>${esc(me.falla||s.Nota||'')}</td></tr></table><p>Se adjunta el reporte en PDF con la firma de quien reporta.</p><p style="color:#777;font-size:11px">Correo automático · Grupo Aztlán · Mantenimiento de unidades</p>`;
+  await GraphStore.g('/me/sendMail', {method:'POST', headers:{Authorization:'Bearer '+tk}, body:JSON.stringify({message:{subject:`Reporte de falla ${s.Folio} · ${s.Unidad}`, body:{contentType:'HTML', content:html}, toRecipients:para.map(a=>({emailAddress:{address:a}})), attachments:[{'@odata.type':'#microsoft.graph.fileAttachment', name:pdf.name, contentType:'application/pdf', contentBytes:b64}]}, saveToSentItems:true})});
+  return 'enviado';
+}
+async function postFalla(s, firma){
+  let pdf = null;
+  try { pdf = await pdfFalla(s, {blob:true, firma}); } catch(e){ toast('El reporte se guardó, pero no se pudo generar el PDF: '+e.message,'bad'); return; }
+  if (!pdf) return;
+  let estado = '';
+  try { const r = await enviarFallaCorreo(s, pdf); estado = r==='enviado' ? 'Se envió por correo a Producción.' : ''; }
+  catch(e){ estado = 'No se pudo enviar el correo a Producción ('+e.message+'). Descarga el PDF y envíalo manualmente.'; }
+  const url = URL.createObjectURL(pdf.blob), sh = document.createElement('div'); sh.className='sheet';
+  sh.innerHTML = `<div class="in"><h3>Reporte de falla ${esc(s.Folio)}</h3><p class="hint" style="margin:0 0 14px">Reporte guardado. ${esc(estado)}</p><div class="actions" style="flex-direction:column"><a class="btn pri" href="${url}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">Abrir PDF</a><a class="btn" href="${url}" download="${esc(pdf.name)}" style="text-align:center;text-decoration:none">Descargar PDF</a><button class="btn ghost" data-a="x">Cerrar</button></div></div>`;
+  sh.onclick = e => { if (e.target===sh || e.target.dataset.a==='x') sh.remove(); };
+  document.body.appendChild(sh); setTimeout(()=>URL.revokeObjectURL(url), 10*60*1000);
+}
 async function pdfOrden(s){ if (!needPdf()) return; const u = unidad(s.Unidad) || {};
   const P = pdfBase('ORDEN DE SERVICIO', s.Folio); const {doc,W,M}=P; P.head();
   doc.setTextColor(22,32,46); doc.setFont('helvetica','bold'); doc.setFontSize(15); doc.text(s.Concepto||s.Tipo, M, 102); doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.setTextColor(90,100,110); doc.text(`${s.Tipo} · Estatus: ${s.Estatus}`, M, 117);
