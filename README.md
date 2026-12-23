@@ -7,6 +7,11 @@ Aplicación móvil con dos módulos independientes. Inicio de sesión con Micros
 
 Cada módulo tiene su menú y su lista de usuarios (`HER_Usuarios` y `VEH_Usuarios`). Vínculos directos: `index.html?modulo=herramientas` e `index.html?modulo=mantenimiento`.
 
+## Versión 3.5.0
+- Vales de taller para TALLER 1, 2 y 3, separados de los de obra: folio `VT-`/`ST-`, encargado del taller, firmas y PDF propios. Descuentan del mismo almacén y admiten surtido parcial y retorno.
+- Se guardan en las mismas tablas (columna `Obra` con el nombre del taller), por lo que los registros anteriores de esos talleres se reconocen sin modificarlos.
+- Vales, faltantes y tablero de consumo permiten ver obras, talleres o ambos. La existencia disponible ahora se llama «en almacén».
+
 ## Versión 3.4.0
 - Tablero de consumo: gráfico de pastel con el porcentaje de cada consumible (7 principales y «Otros»), en pantalla, PDF y Excel. Se calcula sobre unidades consumidas; no incluye artículos con consumo neto negativo.
 
