@@ -247,12 +247,11 @@ body[data-mod=her] .top{border-top:4px solid var(--blue-2)}
 
   <!-- TABLERO DE CONSUMO -->
   <section id="v-tablero" hidden>
-    <h2 class="vt">Tablero de consumo</h2><p class="vs">Cuánto se consume, en qué obra y cuándo.</p>
-    <div class="chips" id="tbFam"><button type="button" data-q="">Todos</button><button type="button" data-q="Discos de corte">Discos de corte</button><button type="button" data-q="Discos de desbaste">Discos de desbaste</button><button type="button" data-q="Soldadura">Soldadura</button><button type="button" data-q="Guantes">Guantes</button></div>
-    <div class="search" style="margin-bottom:8px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="tbTxt" placeholder="Artículo o familia: discos de corte" autocomplete="off"></div>
-    <p class="note" id="tbInc" style="margin:0 0 10px"></p>
-    <div class="filters"><select id="tbPer" aria-label="Periodo"></select><select id="tbGr" aria-label="Sección"><option value="Consumibles">Consumibles</option><option value="Herramientas">Herramientas</option><option value="">Ambas secciones</option></select></div>
+    <h2 class="vt">Tablero de consumo</h2><p class="vs">Todos los consumibles: cuánto se usa, en qué obra y cuándo.</p>
+    <div class="f"><label for="tbPer">Periodo</label><select id="tbPer"></select></div>
     <div class="row2" id="tbCustom" hidden><div class="f"><label for="tbDe">Desde</label><input type="date" id="tbDe"></div><div class="f"><label for="tbA">Hasta</label><input type="date" id="tbA"></div></div>
+    <button class="btn block" type="button" id="tbArts" style="margin-bottom:8px">Todos los consumibles</button>
+    <p class="note" id="tbInc" style="margin:0 0 8px"></p>
     <button class="btn block" type="button" id="tbObras" style="margin-bottom:12px">Todas las obras</button>
     <div class="kpis" id="tbKpis"></div>
     <p class="note" id="tbNota" style="margin:0 0 12px"></p>
@@ -506,7 +505,7 @@ body[data-mod=her] .top{border-top:4px solid var(--blue-2)}
    Control de Herramienta · Grupo Aztlán
    Base de datos: libro de Excel en OneDrive/SharePoint (Microsoft Graph)
    ========================================================= */
-const APP_VERSION = '3.2.1';
+const APP_VERSION = '3.2.2';
 /* Dentro de un marco (página de SharePoint, Teams, etc.) Microsoft no permite el inicio de sesión por redirección: se usa ventana emergente. */
 const EN_MARCO = (() => { try { return window.self !== window.top; } catch(e){ return true; } })();
 const LINK_NUEVA = () => `<a href="${esc(location.href.split('#')[0])}" target="_blank" rel="noopener">Abrir la app en una ventana nueva</a>`;
@@ -2290,9 +2289,9 @@ $('#btnPdfC').onclick=async()=>{
 /* ---------------- Tablero de consumo (solo usuarios gerenciales) ----------------
    Consumo = salidas del taller a obra − retornos, por fecha del movimiento. No incluye «En reparación» ni el material libre del vale. */
 const CC = {uno:'#274684', serie:['#257de0','#f47230','#00b894','#f2a600'], otros:'#9aa3b0', tinta:'#16202E', tinta2:'#4A5668', reja:'#E1E5EB', eje:'#B8C2D0'};
-let TB = {per:'todo', de:'', a:'', gr:'Consumibles', txt:'', obras:[]};
+let TB = {per:'todo', de:'', a:'', arts:[], obras:[]};
 const sinAc = s => up(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-/* «discos de corte» encuentra DISCO DE CORTE 14", DISCO DE CORTE DE 7"…: compara palabra por palabra, sin acentos, plurales ni conectores. */
+/* Búsqueda en la lista de consumibles: «discos de corte» encuentra DISCO DE CORTE 14", DISCO DE CORTE DE 7"…: compara palabra por palabra, sin acentos, plurales ni conectores. */
 const raizP = w => w.length>4 ? w.replace(/S$/,'').replace(/E$/,'') : w;
 const palabras = s => sinAc(s).split(/[^A-Z0-9/."]+/).filter(w=>w && !['DE','DEL','LA','EL','LOS','LAS','PARA','P','Y','CON'].includes(w));
 function coincide(txt, m){ const q = palabras(txt); if (!q.length) return true; if (sinAc(m.codigo)===sinAc(txt)) return true; const d = palabras(m.material); return q.every(w=>d.some(x=>/^\d/.test(w) ? x.replace(/["']+$/,'')===w.replace(/["']+$/,'') : raizP(x)===raizP(w) || x.startsWith(w))); }
@@ -2312,11 +2311,18 @@ function tbMovs(){   // movimientos normalizados que la persona puede ver
 }
 const suma = (L, k) => { const M = new Map(); for (const x of L){ const c = k(x), o = M.get(c) || {k:c, sal:0, ret:0, net:0, n:0, m:x}; if (x.q>0) o.sal+=x.q; else o.ret-=x.q; o.net+=x.q; o.n++; M.set(c,o); } return [...M.values()].map(o=>({...o, sal:r3(o.sal), ret:r3(o.ret), net:r3(o.net)})); };
 const mesTxt = k => { const [y,m] = k.split('-'); return MESES[+m-1].slice(0,3).toLowerCase()+' '+y.slice(2); };
+const claveArt = x => x.codigo || x.material;
+/* Lista completa de consumibles: todo el catálogo de la sección, tenga o no movimientos, más lo que solo aparece en movimientos. */
+function tbLista(){
+  const M = new Map(); (DB[T.mat]?.rows||[]).filter(m=>grupoMat(m)==='Consumibles').forEach(m=>{ const x = {codigo:String(m.Codigo||''), material:String(m.Descripcion||''), cat:up(m.Categoria), g:'Consumibles'}; if (claveArt(x) && !M.has(claveArt(x))) M.set(claveArt(x), x); });
+  tbMovs().filter(x=>x.g==='Consumibles').forEach(x=>{ if (!M.has(claveArt(x))) M.set(claveArt(x), {codigo:x.codigo, material:x.material, cat:'', g:x.g}); });
+  return [...M.values()].sort((a,b)=>a.material.localeCompare(b.material,'es',{numeric:true}));
+}
 function tbDatos(){
   const todos = tbMovs(), [de,a] = tbRango();
-  const base = todos.filter(x=>(!TB.gr || x.g===TB.gr) && coincide(TB.txt, x) && (!TB.obras.length || TB.obras.includes(x.obra)));   // sin periodo: para comparar años
+  const base = todos.filter(x=>x.g==='Consumibles' && (!TB.arts.length || TB.arts.includes(claveArt(x))) && (!TB.obras.length || TB.obras.includes(x.obra)));   // sin periodo: para comparar años
   const L = base.filter(x=>(!de || x.f>=de) && (!a || x.f<=a));
-  const D = {de, a, L, todos, desde: todos.reduce((s,x)=>!s||x.f<s?x.f:s,''), obra: suma(L,x=>x.obra).sort((p,q)=>q.net-p.net||p.k.localeCompare(q.k)), art: suma(L,x=>x.codigo||x.material).sort((p,q)=>q.net-p.net||p.m.material.localeCompare(q.m.material))};
+  const D = {de, a, L, todos, desde: todos.reduce((s,x)=>!s||x.f<s?x.f:s,''), obra: suma(L,x=>x.obra).sort((p,q)=>q.net-p.net||p.k.localeCompare(q.k)), art: suma(L,claveArt).sort((p,q)=>q.net-p.net||p.m.material.localeCompare(q.m.material))};
   D.tot = L.reduce((o,x)=>{ if (x.q>0) o.sal+=x.q; else o.ret-=x.q; return o; }, {sal:0, ret:0}); D.tot.sal=r3(D.tot.sal); D.tot.ret=r3(D.tot.ret); D.tot.net = r3(D.tot.sal-D.tot.ret);
   // meses continuos: un mes sin movimientos se muestra en cero
   const pm = new Map(suma(L,x=>x.f.slice(0,7)).map(o=>[o.k,o])), ks = [...pm.keys()].sort(); D.mes = [];
@@ -2326,10 +2332,11 @@ function tbDatos(){
   D.porAnio = D.anios.slice(-3).map(y=>({y, v:Array.from({length:12},(_,i)=>r3(base.filter(x=>x.f.startsWith(y+'-'+String(i+1).padStart(2,'0'))).reduce((s,x)=>s+x.q,0)))}));
   // obra × artículo: 4 artículos con más consumo y el resto agrupado
   const top = D.art.filter(x=>x.net>0).slice(0,4); D.top = top; const id = new Map(top.map((x,i)=>[x.k,i]));
-  D.cruz = D.obra.filter(o=>o.net>0).slice(0,8).map(o=>{ const v = Array(5).fill(0); suma(L.filter(x=>x.obra===o.k), x=>x.codigo||x.material).forEach(x=>{ if (x.net>0) v[id.has(x.k)?id.get(x.k):4] += x.net; }); return {k:o.k, v}; });
-  D.arts = [...new Set(DB[T.mat].rows.filter(m=>(!TB.gr || grupoMat(m)===TB.gr) && TB.txt && coincide(TB.txt,{codigo:String(m.Codigo), material:String(m.Descripcion)})).map(m=>String(m.Descripcion)))];
-  D.otras = TB.gr && TB.txt ? DB[T.mat].rows.filter(m=>grupoMat(m)!==TB.gr && coincide(TB.txt,{codigo:String(m.Codigo), material:String(m.Descripcion)})).length : 0;
-  D.filtro = [['Periodo', de||a ? `${de?fmtD(de):'inicio'} al ${a?fmtD(a):'hoy'}` : 'Todo el historial'], ['Sección', TB.gr||'Consumibles y herramientas'], ['Artículo', TB.txt ? up(TB.txt) : 'Todos'], ['Obra', TB.obras.length ? TB.obras.join(', ') : ME.obras==='TODAS' ? 'Todas' : 'Todas las asignadas']];
+  D.cruz = D.obra.filter(o=>o.net>0).slice(0,8).map(o=>{ const v = Array(5).fill(0); suma(L.filter(x=>x.obra===o.k), claveArt).forEach(x=>{ if (x.net>0) v[id.has(x.k)?id.get(x.k):4] += x.net; }); return {k:o.k, v}; });
+  const lista = tbLista(), con = new Set(D.art.map(x=>x.k)); D.nCat = lista.length; D.sel = TB.arts.length ? lista.filter(x=>TB.arts.includes(claveArt(x))) : [];
+  D.sin = (TB.arts.length ? D.sel : lista).filter(x=>!con.has(claveArt(x))).map(x=>({k:claveArt(x), sal:0, ret:0, net:0, n:0, m:x}));
+  D.artSel = TB.arts.length ? [...D.art, ...D.sin] : D.art;   // lo elegido siempre se lista, aunque esté en cero
+  D.filtro = [['Periodo', de||a ? `${de?fmtD(de):'inicio'} al ${a?fmtD(a):'hoy'}` : 'Todo el historial'], ['Artículos', !D.sel.length ? `Todos los consumibles (${D.nCat})` : D.sel.length===1 ? D.sel[0].material : `${D.sel.length} consumibles elegidos`], ['Obra', TB.obras.length ? TB.obras.join(', ') : ME.obras==='TODAS' ? 'Todas' : 'Todas las asignadas']];
   return D;
 }
 /* ----- Gráficas en SVG; se usan igual en pantalla, PDF y Excel ----- */
@@ -2375,21 +2382,33 @@ function renderTablero(){
   if ($('#v-tablero').hidden || !can('reportes')) return;
   const D = tbDatos(), sel = $('#tbPer'), w = Math.max(280, Math.min(660, ($('#v-tablero').clientWidth||360)-34));
   sel.innerHTML = [['todo','Todo el historial'],['mes','Este mes'],['mant','Mes anterior'],['tri','Últimos 3 meses'],...D.anios.slice().reverse().map(y=>[y,'Año '+y]),['custom','Personalizado']].map(([v,t])=>`<option value="${v}">${t}</option>`).join(''); sel.value = TB.per;
-  $('#tbCustom').hidden = TB.per!=='custom'; $('#tbGr').value = TB.gr; $('#tbObras').textContent = TB.obras.length ? TB.obras.length+(TB.obras.length===1?' obra elegida':' obras elegidas') : 'Todas las obras';
-  $$('#tbFam button').forEach(b=>b.setAttribute('aria-pressed', sinAc(b.dataset.q)===sinAc(TB.txt)));
-  $('#tbInc').textContent = !TB.txt ? '' : (D.arts.length ? `Incluye ${D.arts.length} artículo(s) del catálogo: ${D.arts.slice(0,8).join(', ')}${D.arts.length>8?'…':''}` : 'Ningún artículo del catálogo coincide en esta sección.') + (D.otras ? ` Hay ${D.otras} más en la otra sección; elija «Ambas secciones» para incluirlos.` : '');
+  $('#tbCustom').hidden = TB.per!=='custom'; $('#tbArts').textContent = !D.sel.length ? `Todos los consumibles (${D.nCat})` : D.sel.length===1 ? D.sel[0].material : D.sel.length+' consumibles elegidos'; $('#tbObras').textContent = TB.obras.length ? TB.obras.length+(TB.obras.length===1?' obra elegida':' obras elegidas') : 'Todas las obras';
+  $('#tbInc').textContent = D.sel.length>1 ? `Incluye: ${D.sel.slice(0,8).map(x=>x.material).join(', ')}${D.sel.length>8?` y ${D.sel.length-8} más`:''}` : ''; $('#tbInc').hidden = D.sel.length<2;
   $('#tbKpis').innerHTML = kpi('Consumo', nf(D.tot.net), 'salidas − retornos') + kpi('Salidas', nf(D.tot.sal), 'unidades a obra') + kpi('Retornos', nf(D.tot.ret), 'unidades a taller') + kpi('Obras con consumo', D.obra.filter(o=>o.net>0).length, (n=>n+(n===1?' artículo':' artículos'))(D.art.filter(x=>x.net>0).length));
-  $('#tbNota').innerHTML = `Basado en <b>${D.L.length}</b> movimiento(s) registrados. El historial inicia el ${fmtD(D.desde)||'—'}.` + (D.L.length && D.L.length<10 ? ' <b>Son pocos registros:</b> lo que se entregó sin vale no aparece y el consumo real puede ser mayor.' : '') + (TB.gr!=='Consumibles' ? ' En herramientas, la cifra es lo que salió y no ha regresado, no un desgaste.' : '');
+  $('#tbNota').innerHTML = `Basado en <b>${D.L.length}</b> movimiento(s) registrados. El historial inicia el ${fmtD(D.desde)||'—'}.` + (D.L.length && D.L.length<10 ? ' <b>Son pocos registros:</b> lo que se entregó sin vale no aparece y el consumo real puede ser mayor.' : '') + (D.sin.length ? ` ${D.sin.length} consumible(s) sin movimientos con estos filtros.` : '');
   const hay = D.L.length>0; $('#tbPdf').disabled = $('#tbXls').disabled = !hay;
-  $('#tbGraf').innerHTML = !hay ? '<div class="card"><div class="empty">No hay movimientos con estos filtros.</div></div>' : tbGraficas(D,w).map(g=>`<div class="card"><h3>${g.t}</h3>${g.sub?`<p class="note" style="margin:-4px 0 8px">${g.sub}</p>`:''}${g.S?leyenda(g.S):''}${g.svg}</div>`).join('') + (D.anios.length<2 ? `<p class="note">El comparativo entre años aparecerá cuando haya registros de dos años; hoy solo hay de ${D.anios[0]}.</p>` : '') + `<details class="card"><summary>Ver datos por obra</summary>${tbTabla(D.obra,'Obra',x=>x.k)}</details><details class="card"><summary>Ver datos por artículo</summary>${tbTabla(D.art,'Artículo',x=>x.m.material)}</details>`;
+  $('#tbGraf').innerHTML = !hay ? '<div class="card"><div class="empty">No hay movimientos con estos filtros.</div></div>' : tbGraficas(D,w).map(g=>`<div class="card"><h3>${g.t}</h3>${g.sub?`<p class="note" style="margin:-4px 0 8px">${g.sub}</p>`:''}${g.S?leyenda(g.S):''}${g.svg}</div>`).join('') + (D.anios.length<2 ? `<p class="note">El comparativo entre años aparecerá cuando haya registros de dos años; hoy solo hay de ${D.anios[0]}.</p>` : '') + `<details class="card"><summary>Ver datos por obra</summary>${tbTabla(D.obra,'Obra',x=>x.k)}</details><details class="card"><summary>Ver datos por artículo</summary>${tbTabla(D.artSel,'Artículo',x=>x.m.material)}</details>`;
 }
 function tbTip(e){ const t = e.target.closest?.('[data-t]'), d = $('#tbTip'); if (!t){ d.hidden = true; return; } d.textContent = t.dataset.t; d.hidden = false; const w = d.offsetWidth; d.style.left = Math.min(innerWidth-w-8, Math.max(8, e.clientX-w/2))+'px'; d.style.top = Math.max(8, e.clientY-d.offsetHeight-14)+'px'; }
 ['pointermove','pointerdown'].forEach(ev=>$('#tbGraf').addEventListener(ev, tbTip)); $('#tbGraf').addEventListener('pointerleave', ()=>{ $('#tbTip').hidden = true; }); window.addEventListener('scroll', ()=>{ $('#tbTip').hidden = true; }, {passive:true});
 $('#tbPer').onchange = e => { TB.per = e.target.value; if (TB.per==='custom' && !TB.de){ TB.de = today().slice(0,7)+'-01'; TB.a = today(); $('#tbDe').value = TB.de; $('#tbA').value = TB.a; } renderTablero(); };
 $('#tbDe').onchange = e => { TB.de = e.target.value; renderTablero(); }; $('#tbA').onchange = e => { TB.a = e.target.value; renderTablero(); };
-$('#tbGr').onchange = e => { TB.gr = e.target.value; renderTablero(); };
-$('#tbTxt').oninput = e => { TB.txt = e.target.value.trim(); clearTimeout(tbTip.h); tbTip.h = setTimeout(renderTablero, 200); };
-$$('#tbFam button').forEach(b=>b.onclick=()=>{ TB.txt = b.dataset.q; $('#tbTxt').value = TB.txt; if (TB.txt) TB.gr = 'Consumibles'; renderTablero(); });
+$('#tbArts').onclick = () => {
+  const L = tbLista(), mov = new Map(suma(tbMovs(), claveArt).map(o=>[o.k,o])), E = new Set(TB.arts), sh = document.createElement('div'); sh.className='sheet';
+  sh.innerHTML = `<div class="in"><h3>Consumibles</h3><p class="note">Lista completa del catálogo. Sin selección, el tablero incluye todos.</p>
+    <div class="search" style="margin-bottom:8px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="taQ" placeholder="Buscar por nombre o código" autocomplete="off"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px"><span class="note" id="taN" role="status"></span><button class="btn ghost" type="button" data-a="vis" style="min-height:36px;padding:6px 10px"></button></div>
+    <div id="taL" style="height:42vh;overflow:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line)">${L.map((x,i)=>{ const o=mov.get(claveArt(x)); return `<label data-i="${i}" style="display:flex;gap:8px;align-items:center;padding:7px 0;font-size:14px"><input type="checkbox" ${E.has(claveArt(x))?'checked':''}> <span>${esc(x.material)}<span class="hint" style="display:block">${esc([x.codigo, x.cat, o?`consumo ${nf(o.net)}`:'sin movimientos'].filter(Boolean).join(' · '))}</span></span></label>`; }).join('')}</div>
+    <div class="actions" style="margin-top:12px"><button class="btn ghost" type="button" data-a="all">Todos</button><button class="btn pri" type="button" data-a="ok">Aplicar</button></div></div>`;
+  document.body.appendChild(sh);
+  const F = [...sh.querySelectorAll('#taL label')], cb = f => f.querySelector('input'), vis = () => F.filter(f=>f.style.display!=='none');
+  const pinta = () => { const q = $('#taQ').value.trim(); F.forEach(f=>{ f.style.display = coincide(q, L[+f.dataset.i]) || (q && up(L[+f.dataset.i].codigo).startsWith(up(q))) ? 'flex' : 'none'; }); cuenta(); };
+  const cuenta = () => { const v = vis(), todos = v.length>0 && v.every(f=>cb(f).checked), b = sh.querySelector('[data-a=vis]'); $('#taN').textContent = `${F.filter(f=>cb(f).checked).length} elegidos · ${v.length} en la lista`; b.textContent = todos ? 'Quitar los mostrados' : 'Marcar los mostrados'; b.disabled = !v.length; };
+  $('#taQ').oninput = pinta; $('#taL').onchange = cuenta; pinta();
+  sh.onclick = e => { const a = e.target.dataset.a; if (e.target===sh){ sh.remove(); return; } if (!a) return;
+    if (a==='vis'){ const v = vis(), on = !v.every(f=>cb(f).checked); v.forEach(f=>{ cb(f).checked = on; }); cuenta(); return; }
+    const el = a==='all' ? [] : F.filter(f=>cb(f).checked).map(f=>claveArt(L[+f.dataset.i])); TB.arts = el.length===L.length ? [] : el; sh.remove(); renderTablero(); };
+};
 $('#tbObras').onclick = () => {
   const L = suma(tbMovs(), x=>x.obra).map(o=>o.k).sort(), sh = document.createElement('div'); sh.className='sheet';
   sh.innerHTML = `<div class="in"><h3>Obras</h3><p class="note">Si una obra se capturó con nombres distintos, marca todos para sumarlos.</p><div style="max-height:50vh;overflow:auto">${L.map(o=>`<label style="display:flex;gap:8px;align-items:center;padding:7px 0;font-size:14px"><input type="checkbox" value="${esc(o)}" ${TB.obras.includes(o)?'checked':''}> ${esc(o)}</label>`).join('')}</div><div class="actions" style="margin-top:12px"><button class="btn ghost" data-a="all">Todas</button><button class="btn pri" data-a="ok">Aplicar</button></div></div>`;
@@ -2398,23 +2417,23 @@ $('#tbObras').onclick = () => {
 };
 /* ----- Descargas ----- */
 function svgPng(svg, k=2){ return new Promise((ok,ko)=>{ const [,w,h] = svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/).map(Number), im = new Image(); im.onload=()=>{ const c=document.createElement('canvas'); c.width=w*k; c.height=h*k; const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(im,0,0,c.width,c.height); ok({d:c.toDataURL('image/png'), w, h}); }; im.onerror=()=>ko(new Error('no se pudo dibujar la gráfica')); im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg); }); }
-const tbNombre = ext => 'Consumo_'+(TB.txt ? sinAc(TB.txt).replace(/[^A-Z0-9]+/g,'_')+'_' : '')+today()+'.'+ext;
+const tbNombre = ext => 'Consumo_'+(TB.arts.length===1 ? sinAc(tbDatos().sel[0]?.material||TB.arts[0]).replace(/[^A-Z0-9]+/g,'_').replace(/_$/,'')+'_' : TB.arts.length ? TB.arts.length+'_consumibles_' : 'consumibles_')+today()+'.'+ext;
 $('#tbPdf').onclick = async e => {
   if (!can('reportes') || !needPdf()) return; const b=e.currentTarget; b.disabled=true;
   try {
     const D = tbDatos(), G = tbGraficas(D, 640), folio = 'CON-'+today().replace(/-/g,''), P = pdfBase('REPORTE DE CONSUMO', folio, 'Herramientas'), {doc,W,H,M} = P; P.head();
     let y = 96; doc.setFontSize(9);
     for (const [k,v] of D.filtro){ doc.setFont('helvetica','bold'); doc.setTextColor(74,86,104); doc.text(k+':',M,y); doc.setFont('helvetica','normal'); doc.setTextColor(22,32,46); const t=doc.splitTextToSize(v,W-2*M-60); doc.text(t,M+60,y); y+=t.length*12; }
-    if (TB.txt && D.arts.length){ doc.setFontSize(8); doc.setTextColor(110); const t=doc.splitTextToSize('Artículos incluidos: '+D.arts.join(', '),W-2*M); doc.text(t.slice(0,6),M,y+2); y+=Math.min(6,t.length)*10+4; }
+    if (D.sel.length>1){ doc.setFontSize(8); doc.setTextColor(110); const t=doc.splitTextToSize('Artículos incluidos: '+D.sel.map(x=>x.material).join(', '),W-2*M); if (t.length>6) t[5]=t[5].slice(0,60)+'… (lista completa en la tabla por artículo)'; doc.text(t.slice(0,6),M,y+2); y+=Math.min(6,t.length)*10+4; }
     const K=[['Consumo',D.tot.net],['Salidas',D.tot.sal],['Retornos',D.tot.ret],['Obras con consumo',D.obra.filter(o=>o.net>0).length]], kw=(W-2*M-24)/4; y+=4;
     K.forEach(([l,v],i)=>{ const x=M+i*(kw+8); doc.setDrawColor(205,211,219); doc.roundedRect(x,y,kw,42,4,4); doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(74,86,104); doc.text(l,x+8,y+13); doc.setFont('helvetica','bold'); doc.setFontSize(15); doc.setTextColor(29,53,102); doc.text(nf(v),x+8,y+32); }); y+=56;
-    doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(110); doc.text(doc.splitTextToSize(`Consumo = salidas a obra menos retornos a taller. Basado en ${D.L.length} movimiento(s) registrados; el historial inicia el ${fmtD(D.desde)}. Lo entregado sin vale no aparece.${TB.gr!=='Consumibles'?' En herramientas, la cifra es lo que salió y no ha regresado.':''}`,W-2*M),M,y); y+=28;
+    doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(110); doc.text(doc.splitTextToSize(`Consumo = salidas a obra menos retornos a taller. Basado en ${D.L.length} movimiento(s) registrados; el historial inicia el ${fmtD(D.desde)}. Lo entregado sin vale no aparece.${D.sin.length&&!D.sel.length?` ${D.sin.length} consumibles del catálogo no tienen movimientos con estos filtros.`:''}`,W-2*M),M,y); y+=28;
     for (const g of G){ const im = await svgPng(g.svg), iw=W-2*M, ih=Math.min(iw*im.h/im.w, 272), w2=ih*im.w/im.h, extra=22+(g.S?14:0); if (y+ih+extra>H-50){ doc.addPage(); P.head(); y=98; }
       doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(29,53,102); doc.text(g.t,M,y); y+=10;
       if (g.S){ let x=M; doc.setFont('helvetica','normal'); doc.setFontSize(7.5); for (const s of g.S){ const n=recorta(s.n,24), c=s.c.match(/\w\w/g).map(h=>parseInt(h,16)); doc.setFillColor(...c); doc.rect(x,y,7,7,'F'); doc.setTextColor(74,86,104); doc.text(n,x+10,y+6.3); x+=doc.getTextWidth(n)+20; } y+=14; }
       doc.addImage(im.d,'PNG',M,y,w2,ih); y+=ih+22; }
     const tabla = (tit,L,nom,h1) => { if (y>H-120){ doc.addPage(); P.head(); y=98; } doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(29,53,102); doc.text(tit,M,y); doc.autoTable({startY:y+8, margin:{left:M,right:M,top:90,bottom:50}, didDrawPage:d=>{ if(d.pageNumber>1) P.head(); }, head:[[h1,'Salió','Regresó','Consumo']], body:L.map(x=>[nom(x),nf(x.sal),nf(x.ret),nf(x.net)]), ...tStyle, columnStyles:{1:{halign:'right'},2:{halign:'right'},3:{halign:'right',fontStyle:'bold'}}}); y=doc.lastAutoTable.finalY+26; };
-    tabla('Consumo por mes', D.mes, x=>mesTxt(x.k), 'Mes'); tabla('Consumo por obra', D.obra, x=>x.k, 'Obra'); tabla('Consumo por artículo', D.art, x=>(x.m.codigo?x.m.codigo+' · ':'')+x.m.material, 'Artículo');
+    tabla('Consumo por mes', D.mes, x=>mesTxt(x.k), 'Mes'); tabla('Consumo por obra', D.obra, x=>x.k, 'Obra'); tabla('Consumo por artículo', D.artSel, x=>(x.m.codigo?x.m.codigo+' · ':'')+x.m.material, 'Artículo');
     P.foot(); await sharePdf(doc, tbNombre('pdf'));
   } catch(err){ toast('No se generó el PDF: '+err.message,'bad'); } b.disabled=false;
 };
@@ -2426,15 +2445,15 @@ async function tbLibro(){
   const hoja = (n, cols, filas) => { const ws = wb.addWorksheet(n, {views:[{state:'frozen', ySplit:1}]}); ws.columns = cols.map(([h,w,f])=>({header:h, width:w, style:f?{numFmt:f}:{}})); ws.addRows(filas); const r = ws.getRow(1); r.eachCell(c=>{ c.font={bold:true,color:{argb:'FFFFFFFF'}}; c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF274684'}}; }); ws.autoFilter = {from:{row:1,column:1}, to:{row:1,column:cols.length}}; return ws; };
   const R = wb.addWorksheet('Resumen', {views:[{showGridLines:false}]}); R.columns = [{width:24},{width:60}];
   R.addRow(['Reporte de consumo · Grupo Aztlán']).font = {bold:true, size:15, color:{argb:'FF1D3566'}}; R.addRow([]);
-  [...D.filtro, ['Generado', new Date().toLocaleString('es-MX')+' · '+quienSoy()], ['Consumo', D.tot.net], ['Salidas', D.tot.sal], ['Retornos', D.tot.ret], ['Movimientos', D.L.length], ['Historial desde', fmtD(D.desde)], ['Cómo se calcula','Salidas a obra menos retornos a taller. Lo entregado sin vale no aparece.'], ...(TB.txt?[['Artículos incluidos', D.arts.join(', ')]]:[])].forEach(x=>{ const r=R.addRow(x); r.getCell(1).font={bold:true}; r.getCell(2).alignment={wrapText:true,horizontal:'left',vertical:'top'}; });
+  [...D.filtro, ['Generado', new Date().toLocaleString('es-MX')+' · '+quienSoy()], ['Consumo', D.tot.net], ['Salidas', D.tot.sal], ['Retornos', D.tot.ret], ['Movimientos', D.L.length], ['Historial desde', fmtD(D.desde)], ['Cómo se calcula','Salidas a obra menos retornos a taller. Lo entregado sin vale no aparece.'], ...(D.sel.length>1?[['Artículos incluidos', D.sel.map(x=>x.material).join(', ')]]:[])].forEach(x=>{ const r=R.addRow(x); r.getCell(1).font={bold:true}; r.getCell(2).alignment={wrapText:true,horizontal:'left',vertical:'top'}; });
   let fila = R.rowCount+2;
   for (const g of G){ const im = await svgPng(g.svg); R.getCell(fila,1).value = g.t; R.getCell(fila,1).font = {bold:true,size:12,color:{argb:'FF1D3566'}}; fila++; (g.S||[]).forEach(s=>{ const c=R.getCell(fila,1); c.value='■ '+s.n; c.font={color:{argb:'FF'+s.c.slice(1).toUpperCase()}}; fila++; }); R.addImage(wb.addImage({base64:im.d, extension:'png'}), {tl:{col:0,row:fila-1}, ext:{width:im.w,height:im.h}}); fila += Math.ceil(im.h/20)+2; }
   const n3 = [['Salió',12,'#,##0.##'],['Regresó',12,'#,##0.##'],['Consumo',12,'#,##0.##']], v3 = x=>[x.sal,x.ret,x.net];
   hoja('Por mes', [['Mes',14,'mmm yyyy'],...n3], D.mes.map(x=>[fechaX(x.k+'-01'),...v3(x)]));
   hoja('Por obra', [['Obra',40],...n3], D.obra.map(x=>[x.k,...v3(x)]));
-  hoja('Por artículo', [['Código',14],['Artículo',44],['Sección',16],...n3], D.art.map(x=>[x.m.codigo,x.m.material,x.m.g,...v3(x)]));
-  hoja('Obra y artículo', [['Obra',40],['Código',14],['Artículo',44],...n3], suma(D.L,x=>x.obra+'|'+(x.codigo||x.material)).sort((a,b)=>a.m.obra.localeCompare(b.m.obra)||b.net-a.net).map(x=>[x.m.obra,x.m.codigo,x.m.material,...v3(x)]));
-  hoja('Movimientos', [['Fecha',13,'dd/mm/yyyy'],['Año',8],['Obra',40],['Tipo',11],['Código',14],['Artículo',44],['Sección',16],['Cantidad',12],['Consumo (+/−)',14],['Vale',24]], D.L.slice().sort((a,b)=>a.f.localeCompare(b.f)).map(x=>[fechaX(x.f),+x.f.slice(0,4),x.obra,x.q>0?'Salida':'Retorno',x.codigo,x.material,x.g,Math.abs(x.q),x.q,x.vale]));
+  hoja('Por artículo', [['Código',14],['Artículo',44],...n3], [...D.art, ...D.sin].map(x=>[x.m.codigo,x.m.material,...v3(x)]));
+  hoja('Obra y artículo', [['Obra',40],['Código',14],['Artículo',44],...n3], suma(D.L,x=>x.obra+'|'+claveArt(x)).sort((a,b)=>a.m.obra.localeCompare(b.m.obra)||b.net-a.net).map(x=>[x.m.obra,x.m.codigo,x.m.material,...v3(x)]));
+  hoja('Movimientos', [['Fecha',13,'dd/mm/yyyy'],['Año',8],['Obra',40],['Tipo',11],['Código',14],['Artículo',44],['Cantidad',12],['Consumo (+/−)',14],['Vale',24]], D.L.slice().sort((a,b)=>a.f.localeCompare(b.f)).map(x=>[fechaX(x.f),+x.f.slice(0,4),x.obra,x.q>0?'Salida':'Retorno',x.codigo,x.material,Math.abs(x.q),x.q,x.vale]));
   return wb.xlsx.writeBuffer();
 }
 $('#tbXls').onclick = async e => {
