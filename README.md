@@ -7,6 +7,12 @@ Aplicación móvil con dos módulos independientes. Inicio de sesión con Micros
 
 Cada módulo tiene su menú y su lista de usuarios (`HER_Usuarios` y `VEH_Usuarios`). Vínculos directos: `index.html?modulo=herramientas` e `index.html?modulo=mantenimiento`.
 
+## Versión 3.3.0
+- Mantenimiento: una cuenta compartida puede tener subusuarios, cada uno con contraseña y rol propios (Usuarios de Mantenimiento > cuenta > Subusuarios). Los administradores entran sin subusuario.
+- Contraseña temporal de un solo uso visible, cambio obligatorio en el primer acceso, espera tras 5 intentos y cierre a los 10 minutos sin uso.
+- Tablas nuevas, creadas en el primer acceso: `VEH_Subusuarios` (guarda solo la huella PBKDF2 con sal) y `VEH_Bitacora` (quién hizo cada movimiento de Mantenimiento).
+- Alcance: la verificación ocurre en el navegador y la cuenta compartida conserva acceso al archivo de Excel. Identifica a las personas; no equivale a cuentas individuales de Microsoft 365.
+
 ## Versión 3.2.2
 - El tablero abre con todos los consumibles del catálogo (incluida la tornillería) y se filtra desde la lista completa, con búsqueda y selección de uno o varios. El PDF y el Excel respetan la selección.
 - Se retiran los botones de ejemplo y la sección Herramientas del tablero.

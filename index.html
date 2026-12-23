@@ -388,6 +388,20 @@ body[data-mod=her] .top{border-top:4px solid var(--blue-2)}
     <div class="card"><h3>Roles</h3><ul class="list" id="uRoles"></ul></div>
     <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="uBuscar" placeholder="Buscar por nombre o correo"></div>
     <div class="card"><h3>Usuarios <small id="uN"></small></h3><ul class="list" id="uList"></ul><div class="actions" style="margin-top:10px"><button class="btn pri" id="uAdd" type="button">Agregar usuario</button></div></div>
+    <div class="card" id="uBitCard" hidden><h3>Actividad reciente <small>últimos 40 movimientos</small></h3><ul class="list" id="uBit"></ul></div>
+  </section>
+
+  <!-- IDENTIFICACIÓN DE SUBUSUARIO (MANTENIMIENTO) -->
+  <section id="v-msub" hidden>
+    <h2 class="vt">¿Quién va a usar Mantenimiento?</h2><p class="vs" id="sbCta"></p>
+    <form class="card" id="sbForm" autocomplete="off">
+      <div class="f"><label for="sbQuien">Nombre</label><select id="sbQuien"></select></div>
+      <div class="f"><label for="sbPw">Contraseña</label><input id="sbPw" type="password" autocomplete="new-password"></div>
+      <p class="note" id="sbMsg" role="status"></p>
+      <div class="actions"><button class="btn pri" id="sbOk" type="submit">Entrar</button></div>
+      <p class="note" style="margin:12px 0 0">Si olvidaste tu contraseña, pide al administrador de Mantenimiento que la restablezca.</p>
+    </form>
+    <div class="actions"><button class="btn ghost" type="button" id="sbMenu">Volver al menú principal</button></div>
   </section>
 
   <!-- VALES -->
@@ -505,7 +519,7 @@ body[data-mod=her] .top{border-top:4px solid var(--blue-2)}
    Control de Herramienta · Grupo Aztlán
    Base de datos: libro de Excel en OneDrive/SharePoint (Microsoft Graph)
    ========================================================= */
-const APP_VERSION = '3.2.2';
+const APP_VERSION = '3.3.0';
 /* Dentro de un marco (página de SharePoint, Teams, etc.) Microsoft no permite el inicio de sesión por redirección: se usa ventana emergente. */
 const EN_MARCO = (() => { try { return window.self !== window.top; } catch(e){ return true; } })();
 const LINK_NUEVA = () => `<a href="${esc(location.href.split('#')[0])}" target="_blank" rel="noopener">Abrir la app en una ventana nueva</a>`;
@@ -523,7 +537,7 @@ const PRESET = {
 const TALLER = 'TALLER (GENERAL)';
 const REP = 'EN REPARACIÓN';   // Ubicación interna: herramienta dañada o incompleta que no está disponible en taller
 const SCOPES = ['User.Read', 'Files.ReadWrite.All'];
-const T = { vu:'VEH_Unidades', vs:'VEH_Servicios', vg:'VEH_Gastos', vp:'VEH_Planes', vsg:'VEH_Seguros', us:'HER_Usuarios', um:'VEH_Usuarios', rq:'HER_Requerimientos', cf:'HER_Config', mat:'HER_Materiales', obr:'HER_Obras', mov:'HER_Movimientos', mm:'HER_MinMax', aj:'HER_AjustesStock', ev:'HER_Evidencias', va:'HER_Vales' };
+const T = { vu:'VEH_Unidades', vs:'VEH_Servicios', vg:'VEH_Gastos', vp:'VEH_Planes', vsg:'VEH_Seguros', us:'HER_Usuarios', um:'VEH_Usuarios', sb:'VEH_Subusuarios', bt:'VEH_Bitacora', rq:'HER_Requerimientos', cf:'HER_Config', mat:'HER_Materiales', obr:'HER_Obras', mov:'HER_Movimientos', mm:'HER_MinMax', aj:'HER_AjustesStock', ev:'HER_Evidencias', va:'HER_Vales' };
 const COLS = {
   HER_Materiales:['Codigo','Descripcion','Categoria','StockTotal','Grupo'],
   HER_Obras:['Obra','Estado'],
@@ -540,9 +554,11 @@ const COLS = {
   HER_Vales:['Folio','Fecha','Tipo','Estado','Obra','Encargado','Residente','Chofer','Solicito','FechaSolicitud','Surtio','FechaSurtido','Renglones','UnidadesSolicitadas','UnidadesSurtidas','PDFSolicitud','PDF','Nota','Detalle','Entregas'],
   HER_Requerimientos:['Folio','Fecha','Estado','Obra','Solicito','Correo','Renglones','Unidades','Nota','Detalle','Aviso','Atendio','FechaAtencion','NotaCompras'],
   HER_Config:['Clave','Valor','ModificadoPor'],
-  VEH_Usuarios:['Correo','Nombre','Rol','Activo','Alta','ModificadoPor']
+  VEH_Usuarios:['Correo','Nombre','Rol','Activo','Alta','ModificadoPor'],
+  VEH_Subusuarios:['Clave','Cuenta','Nombre','Rol','Estado','Hash','Cambiar','Alta','ModificadoPor'],
+  VEH_Bitacora:['Fecha','Cuenta','Subusuario','Accion','Tabla','Clave','Detalle']
 };
-const KEYCOL = { HER_Materiales:'Codigo', HER_Obras:'Obra', HER_MinMax:'Clave', HER_Vales:'Folio', HER_Usuarios:'Correo', VEH_Usuarios:'Correo', HER_Requerimientos:'Folio', HER_Config:'Clave', VEH_Unidades:'Unidad', VEH_Servicios:'Folio', VEH_Gastos:'Folio', VEH_Planes:'Clave', VEH_Seguros:'Clave' };
+const KEYCOL = { HER_Materiales:'Codigo', HER_Obras:'Obra', HER_MinMax:'Clave', HER_Vales:'Folio', HER_Usuarios:'Correo', VEH_Usuarios:'Correo', VEH_Subusuarios:'Clave', HER_Requerimientos:'Folio', HER_Config:'Clave', VEH_Unidades:'Unidad', VEH_Servicios:'Folio', VEH_Gastos:'Folio', VEH_Planes:'Clave', VEH_Seguros:'Clave' };
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -588,17 +604,17 @@ const LEGACY_MT = {'Administrador':'Mantenimiento','Almacén':'Mantenimiento','S
 const rolHerDe = r => { const v = String(r?.Rol||'').trim(); return ROL_HER[v] ? v : (LEGACY_HER[v] || 'Consulta'); };
 const rolMtDe = r => { const m = String(r?.RolMant||'').trim(); if (ROL_MT[m]) return m; return LEGACY_MT[String(r?.Rol||'').trim()] || 'Sin acceso'; };
 const rolTxt = (h, m) => [h!=='Sin acceso' ? 'Herramientas: '+h : '', m!=='Sin acceso' ? 'Mantenimiento: '+m : ''].filter(Boolean).join(' · ') || 'Sin acceso';
-const WRITE = { HER_Usuarios:['usuarios'], VEH_Usuarios:['veh_usuarios'], HER_Requerimientos:['requerir','atender'], HER_Config:['usuarios'], HER_Materiales:['inventario'], HER_AjustesStock:['inventario'], HER_MinMax:['inventario'], HER_Obras:['inventario'], HER_Movimientos:['surtir','retorno'], HER_Vales:['solicitar','surtir','retorno','cancelar'], HER_Evidencias:['solicitar','surtir','retorno'], VEH_Unidades:['veh_admin','veh_reg','veh_rep','veh_comb'], VEH_Servicios:['veh_reg','veh_rep'], VEH_Gastos:['veh_reg','veh_comb'], VEH_Planes:['veh_admin'], VEH_Seguros:['veh_admin','veh_reg'] };
+const WRITE = { HER_Usuarios:['usuarios'], VEH_Usuarios:['veh_usuarios'], VEH_Subusuarios:['veh_usuarios'], HER_Requerimientos:['requerir','atender'], HER_Config:['usuarios'], HER_Materiales:['inventario'], HER_AjustesStock:['inventario'], HER_MinMax:['inventario'], HER_Obras:['inventario'], HER_Movimientos:['surtir','retorno'], HER_Vales:['solicitar','surtir','retorno','cancelar'], HER_Evidencias:['solicitar','surtir','retorno'], VEH_Unidades:['veh_admin','veh_reg','veh_rep','veh_comb'], VEH_Servicios:['veh_reg','veh_rep'], VEH_Gastos:['veh_reg','veh_comb'], VEH_Planes:['veh_admin'], VEH_Seguros:['veh_admin','veh_reg'] };
 let ME = null, BOOT = false;
 /* «reportes»: lo tiene el Administrador de Herramientas por su cargo; los demás roles necesitan la marca Gerencial. */
-const can = c => c==='reportes' ? !!(ME && ME.ger && ME.rolHer!=='Sin acceso') : !!(ME && ((ROL_HER[ME.rolHer]||ROL_HER['Sin acceso']).caps.includes(c) || (ROL_MT[ME.rolMt]||ROL_MT['Sin acceso']).caps.includes(c)));
-function checkWrite(name){ if (BOOT) return; const need = WRITE[name]; if (need && !need.some(can)) throw definitivo('Tu rol ('+(ME?ME.rol:'sin acceso')+') no permite esta operación.'); }
+const can = c => c==='reportes' ? !!(ME && ME.ger && ME.rolHer!=='Sin acceso') : !!(ME && ((ROL_HER[ME.rolHer]||ROL_HER['Sin acceso']).caps.includes(c) || capsMt().includes(c)));
+function checkWrite(name){ if (SUB) SUB_T = Date.now(); if (BOOT) return; const need = WRITE[name]; if (need && !need.some(can)) throw definitivo('Tu rol ('+(ME?ME.rol:'sin acceso')+') no permite esta operación.'); }
 /* Error que no se resuelve reintentando (permiso, conflicto, existencia). Los demás se consideran de conexión y se reintentan. */
 function definitivo(m){ const e = new Error(m); e.definitivo = true; return e; }
 const esTemporal = e => !e.definitivo && (!e.status || [401,408,409,423,429,500,502,503,504].includes(e.status));
 const obrasDe = s => { const t = up(s||''); return !t || t==='TODAS' ? 'TODAS' : t.split(/\s*[,;]\s*/).filter(Boolean); };
 const allowedObra = o => !ME || ME.obras==='TODAS' || ME.obras.includes(up(o));
-const hasHer = () => can('ver'), hasMt = () => ['veh_ver','veh_reg','veh_admin','veh_rep','veh_comb'].some(can);
+const hasHer = () => can('ver'), hasMt = () => ['veh_ver','veh_reg','veh_admin','veh_rep','veh_comb'].some(c=>capsCta().includes(c));   // acceso de la cuenta al módulo, aunque falte identificarse
 const isAdminMail = e => (PRESET.admins||[]).map(x=>x.toLowerCase()).includes(String(e||'').toLowerCase());
 /* Cada módulo tiene su propia lista: HER_Usuarios y VEH_Usuarios. Mientras una persona no esté en VEH_Usuarios
    conserva el acceso a Mantenimiento que tenía en la lista única de la versión anterior («heredado»). */
@@ -608,7 +624,8 @@ const esGer = r => /^s/i.test(String(r?.Gerencial||'').trim());
 const porCorreo = (t, mail) => (DB[t]?.rows||[]).find(x=>String(x.Correo||'').trim().toLowerCase()===String(mail||'').trim().toLowerCase()) || null;
 function mtHeredado(r){ if (!r || !activo(r)) return SIN; const m = rolMtDe(r); return m==='Mantenimiento' && rolHerDe(r)==='Administrador' ? 'Administrador' : m; }
 const rolMtFila = r => ROL_MT[String(r?.Rol||'').trim()] ? String(r.Rol).trim() : SIN;
-async function resolveMe(){
+async function resolveMe(){ const m = await resuelveMe(); revisaSub(); return m; }
+async function resuelveMe(){
   ME = null;
   if (Store===DemoStore){ const d = String(ls.get('ga_demo_rol','Administrador | Administrador')); const [h, m] = d.includes('|') ? d.split('|').map(x=>x.trim()) : [rolHerDe({Rol:d}), rolMtDe({Rol:d})];
     const rh = ROL_HER[h]?h:'Administrador', rm = ROL_MT[m]?m:SIN; ME = {correo:'', nombre:USER.name, rolHer:rh, rolMt:rm, rol:rolTxt(rh,rm), ger: rh==='Administrador', obras: rh==='Solicitante' ? ['INFASA','RAMPAS PATZCUARO'] : 'TODAS'}; return ME; }
@@ -641,9 +658,9 @@ let MOD = '';
 const MODN = {her:'Herramientas', mt:'Mantenimiento'};
 function paintHdr(){
   document.body.dataset.mod = MOD;
-  const demo = Store===DemoStore ? 'Demostración · ' : '', rol = ME && MOD ? (MOD==='mt' ? ME.rolMt : ME.rolHer) : '';
+  const demo = Store===DemoStore ? 'Demostración · ' : '', rol = ME && MOD ? (MOD==='mt' ? (SUB?SUB.rol:ME.rolMt) : ME.rolHer) : '';
   $('#hdrTit').textContent = MOD ? MODN[MOD] : 'Grupo Aztlán';
-  $('#hdrSub').textContent = !ME ? 'Herramientas y mantenimiento' : MOD ? demo + 'Rol: ' + rol + (MOD==='her' && ME.obras!=='TODAS' ? ' · '+ME.obras.length+' obra(s)' : '') : demo + 'Elige un módulo';
+  $('#hdrSub').textContent = !ME ? 'Herramientas y mantenimiento' : MOD==='mt' && subReq() ? (SUB ? SUB.nombre+' · '+rol : 'Identifícate para continuar') : MOD ? demo + 'Rol: ' + rol + (MOD==='her' && ME.obras!=='TODAS' ? ' · '+ME.obras.length+' obra(s)' : '') : demo + 'Elige un módulo';
 }
 /* ----- Usuarios: una lista por módulo ----- */
 const puedeUsuarios = () => MOD==='mt' ? can('veh_usuarios') : can('usuarios');
@@ -657,12 +674,12 @@ function renderUsuarios(){
   if (!MOD || !puedeUsuarios()) return;
   const D = MOD==='mt' ? ROL_MT : ROL_HER;
   $('#uTit').textContent = 'Usuarios de ' + MODN[MOD];
-  $('#uSubt').textContent = MOD==='mt' ? 'Quién entra a Mantenimiento y qué puede hacer. No modifica el acceso a Herramientas.' : 'Quién entra a Herramientas y qué puede hacer. No modifica el acceso a Mantenimiento.';
+  $('#uSubt').textContent = MOD==='mt' ? 'Quién entra a Mantenimiento y qué puede hacer. No modifica el acceso a Herramientas. Si varias personas comparten una cuenta, ábrela y agrega subusuarios.' : 'Quién entra a Herramientas y qué puede hacer. No modifica el acceso a Mantenimiento.';
   $('#uRoles').innerHTML = Object.entries(D).filter(([k])=>k!==SIN).map(([k,r])=>`<li><div class="main"><div class="t1"><span class="pill ${r.cls}">${esc(k)}</span></div><div class="t2" style="margin-top:4px">${esc(r.desc)}</div></div></li>`).join('');
   const all = usuariosMod(), q = up($('#uBuscar').value), L = all.filter(r=>!q || up(r.nombre+' '+r.correo).includes(q)).sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre)));
   $('#uN').textContent = all.length+' registrados';
-  $('#uList').innerHTML = L.map(r=>`<li class="tap" data-u="${esc(r.correo)}"><div class="main"><div class="t1">${esc(r.nombre||r.correo)}</div><div class="t2">${esc(r.correo)}${r.obras ? ' · '+(r.obras==='TODAS'?'Todas las obras':esc(r.obras.join(', '))) : ''}${r.ger?' · <b>Gerencial</b>':''}${r.heredado?' · acceso de la versión anterior':''}</div></div><div class="num"><span class="pill ${r.act?D[r.rol].cls:'gray'}">${r.act?esc(r.rol):'Inactivo'}</span></div></li>`).join('') || '<li class="empty">Sin usuarios.</li>';
-  $$('#uList li[data-u]').forEach(li=>li.onclick=()=>editUsuario(li.dataset.u));
+  $('#uList').innerHTML = L.map(r=>`<li class="tap" data-u="${esc(r.correo)}"><div class="main"><div class="t1">${esc(r.nombre||r.correo)}</div><div class="t2">${esc(r.correo)}${r.obras ? ' · '+(r.obras==='TODAS'?'Todas las obras':esc(r.obras.join(', '))) : ''}${r.ger?' · <b>Gerencial</b>':''}${r.heredado?' · acceso de la versión anterior':''}${MOD==='mt'&&subsDe(r.correo).length?` · <b>${subsDe(r.correo).length} subusuario(s)</b>`:''}</div></div><div class="num"><span class="pill ${r.act?D[r.rol].cls:'gray'}">${r.act?esc(r.rol):'Inactivo'}</span></div></li>`).join('') || '<li class="empty">Sin usuarios.</li>';
+  $$('#uList li[data-u]').forEach(li=>li.onclick=()=>editUsuario(li.dataset.u)); renderBitacora();
 }
 function editUsuario(correo){
   const mt = MOD==='mt', D = mt ? ROL_MT : ROL_HER, tabla = mt ? T.um : T.us;
@@ -677,13 +694,13 @@ function editUsuario(correo){
     ${mt?'':`<div class="f"><label>Obras y talleres que puede ver y solicitar</label><label style="display:flex;gap:8px;align-items:center;font-weight:600;margin:4px 0 8px"><input type="checkbox" id="uTodas" ${ob==='TODAS'?'checked':''}> Todas</label><div id="uObras" style="max-height:180px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px ${ob==='TODAS'?';opacity:.45;pointer-events:none':''}">${todas.map(o=>`<label style="display:flex;gap:8px;align-items:center;padding:4px 0;font-size:13.5px"><input type="checkbox" value="${esc(o)}" ${ob!=='TODAS'&&ob.includes(o)?'checked':''}> ${esc(o)}</label>`).join('')}</div></div>`}
     ${mt?'':`<label style="display:flex;gap:8px;align-items:center;font-weight:600;margin:4px 0 10px"><input type="checkbox" id="uGer"> <span>Usuario gerencial (ve y descarga el tablero de consumo)<span class="hint" id="uGerN" style="display:block;font-weight:400" hidden>Incluido en el rol Administrador.</span></span></label>`}
     <label style="display:flex;gap:8px;align-items:center;font-weight:600;margin:4px 0 14px"><input type="checkbox" id="uAct" ${!x||x.act?'checked':''}> Activo (puede entrar a ${MODN[MOD]})</label>
-    <div class="actions"><button class="btn ghost" data-a="x">Cancelar</button><button class="btn pri" data-a="ok">Guardar</button></div></div>`;
+    <div class="actions"><button class="btn ghost" data-a="x">Cancelar</button><button class="btn pri" data-a="ok">Guardar</button></div>${mt && x && x.act && x.rol!=='Administrador' ? `<div class="actions" style="margin-top:10px"><button class="btn" data-a="subs">Subusuarios con contraseña (${subsDe(x.correo).length})</button></div>` : ''}</div>`;
   document.body.appendChild(sh);
   let marca = !!(x && x.marca);   // la marca propia se conserva aunque el rol Administrador ya incluya el tablero
   const desc = () => { $('#uRolDesc').textContent = D[$('#uRol').value].desc; if (mt) return; const adm = $('#uRol').value==='Administrador', g = $('#uGer'); g.checked = adm || marca; g.disabled = adm; $('#uGerN').hidden = !adm; };
   desc(); $('#uRol').onchange = desc; if (!mt) $('#uGer').onchange = () => { marca = $('#uGer').checked; };
   if (!mt) $('#uTodas').onchange = () => { const o=$('#uObras'); o.style.opacity=$('#uTodas').checked?'.45':''; o.style.pointerEvents=$('#uTodas').checked?'none':''; };
-  sh.onclick = async e => { const a=e.target.dataset.a; if (e.target===sh || a==='x'){ sh.remove(); return; } if (a!=='ok') return;
+  sh.onclick = async e => { const a=e.target.dataset.a; if (e.target===sh || a==='x'){ sh.remove(); return; } if (a==='subs'){ adminSubs(String(x.correo).trim().toLowerCase(), x.rol); return; } if (a!=='ok') return;
     const mail = $('#uMail').value.trim().toLowerCase(), nom = up($('#uNom').value), rol = $('#uRol').value, act = $('#uAct').checked;
     const obs = mt ? '' : $('#uTodas').checked ? 'TODAS' : [...$$('#uObras input:checked')].map(i=>i.value).join(', ');
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)){ toast('Escribe un correo válido.','bad'); return; }
@@ -692,6 +709,7 @@ function editUsuario(correo){
     if (!mt && !obs){ toast('Elige al menos una obra o marca «Todas».','bad'); return; }
     if (!x && usuariosMod().some(u=>String(u.correo).toLowerCase()===mail)){ toast('Ese correo ya está registrado en '+MODN[MOD]+'.','bad'); return; }
     if (x && mail===String(ME.correo) && (rol!=='Administrador' || !act) && !isAdminMail(mail)){ toast('No puedes quitarte a ti mismo el rol de administrador.','bad'); return; }
+    if (mt && rol==='Administrador' && subsDe(mail).length){ toast('Una cuenta con subusuarios no puede ser administradora. Elimina primero sus subusuarios.','bad'); return; }
     const quien = (up(USER.name)||USER.email||'demo')+' · '+fmtD(today());
     e.target.disabled = true;
     try {
@@ -854,6 +872,8 @@ function demoSeed(){
     HER_Evidencias:{h:COLS.HER_Evidencias, r:[]},
     HER_Requerimientos:{h:COLS.HER_Requerimientos, r:[]},
     HER_Config:{h:COLS.HER_Config, r:[['CorreoCompras','compras@ejemplo.com','Demostración']]},
+    VEH_Subusuarios:{h:COLS.VEH_Subusuarios, r:[]},
+    VEH_Bitacora:{h:COLS.VEH_Bitacora, r:[]},
     VEH_Usuarios:{h:COLS.VEH_Usuarios, r:[['mantenimiento@ejemplo.com','RESPONSABLE DE MANTENIMIENTO','Mantenimiento','Sí',toSerial('2026-12-01'),'Demostración']]},
     HER_Usuarios:{h:COLS.HER_Usuarios, r:[
       ['almacen@ejemplo.com','ENCARGADO DE ALMACEN','Almacén','TODAS','Sí',toSerial('2026-12-01'),'Demostración','Sin acceso'],
@@ -988,19 +1008,156 @@ function verPendientes(){
 }
 window.addEventListener('online', async () => { if (!DB[T.mov]) return; const n = await flushQueue(); if (n){ toast(n+' vale(s) pendientes enviados.','ok'); await reload(); } });
 
+/* ---------------- Subusuarios de Mantenimiento ----------------
+   Una cuenta de Microsoft 365 compartida puede tener varias personas, cada una con su contraseña. Si la cuenta tiene
+   subusuarios, Mantenimiento pide identificarse; todo lo que se captura queda con la persona y la cuenta.
+   En Excel solo se guarda la huella de la contraseña (PBKDF2-SHA-256 con sal), nunca el texto.
+   Alcance: la verificación ocurre en este equipo y la cuenta tiene acceso al archivo de Excel. Identifica a las personas
+   y ordena el uso; no sustituye a una cuenta individual de Microsoft 365. */
+const SUB_MIN = 10, SUB_INT = 5, SUB_ITER = 600000;   // minutos sin uso, intentos antes de esperar, iteraciones de la huella
+let SUB = null, SUB_T = 0, SUB_AV = false;   // {clave, nombre, rol, hash} de quien se identificó; solo en memoria
+const subsDe = c => (DB[T.sb]?.rows||[]).filter(r=>String(r.Cuenta||'').trim().toLowerCase()===String(c||'').trim().toLowerCase() && String(r.Estado)!=='Eliminado');
+const subActivo = r => String(r.Estado)==='Activo';
+const subReq = () => !!(ME && ME.correo && ME.rolMt!==SIN && ME.rolMt!=='Administrador' && subsDe(ME.correo).length);
+const capsCta = () => (ROL_MT[ME?.rolMt]||ROL_MT[SIN]).caps;
+/* Permisos vigentes en Mantenimiento: los de la cuenta o, con subusuarios, los de la persona sin exceder los de la cuenta. */
+const capsMt = () => !subReq() ? capsCta() : !SUB ? [] : (ROL_MT[SUB.rol]||ROL_MT[SIN]).caps.filter(c=>capsCta().includes(c));
+const rolesSub = rolCta => Object.keys(ROL_MT).filter(k=>k!==SIN && k!=='Administrador' && ROL_MT[k].caps.every(c=>(ROL_MT[rolCta]||ROL_MT[SIN]).caps.includes(c)));
+const quienMt = () => SUB ? SUB.nombre : (up(USER.name)||USER.email||'demo');
+const quienReg = () => SUB ? SUB.nombre+' · '+USER.email : quienMt();
+const b64 = u => btoa(String.fromCharCode(...u)), deB64 = s => Uint8Array.from(atob(s), c=>c.charCodeAt(0));
+async function huella(pw, sal, it){ const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw.normalize('NFC')), 'PBKDF2', false, ['deriveBits']); return b64(new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2', hash:'SHA-256', salt:sal, iterations:it}, k, 256))); }
+async function nuevaHuella(pw){ const sal = crypto.getRandomValues(new Uint8Array(16)); return ['pbkdf2', SUB_ITER, b64(sal), await huella(pw, sal, SUB_ITER)].join('$'); }
+async function cotejaHuella(pw, h){ const [t,it,sal,x] = String(h||'').split('$'); return t==='pbkdf2' && !!x && await huella(pw, deB64(sal), +it) === x; }
+function claveTemporal(){ const A='ABCDEFGHJKMNPQRSTUVWXYZ', N='23456789', r=crypto.getRandomValues(new Uint32Array(10)); return [...r].map((v,i)=>i<5?A[v%A.length]:N[v%N.length]).join('').replace(/^(.{5})/,'$1-'); }
+const claveMala = p => p.length<8 ? 'Usa al menos 8 caracteres.' : !/[A-Za-zÁÉÍÓÚÑáéíóúñ]/.test(p) || !/\d/.test(p) ? 'Combina letras y números.' : '';
+
+/* ----- Bitácora: quién hizo cada movimiento de Mantenimiento ----- */
+const ahora = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset()*6e4).toISOString().slice(0,19); };
+let BIT = Promise.resolve();   // un envío a la vez, para no duplicar renglones
+function anota(accion, tabla, clave, detalle, quien = SUB?.nombre||''){
+  const K = 'ga_bitacora_'+(Store===DemoStore?'demo':CFG.itemId), pend = [...ls.get(K, []), {Fecha:ahora(), Cuenta:ME?.correo||USER.email||'demo', Subusuario:quien, Accion:accion, Tabla:tabla, Clave:String(clave||''), Detalle:String(detalle||'').slice(0,250)}].slice(-200);
+  ls.set(K, pend);   // si no hay conexión se envía con el siguiente movimiento
+  return BIT = BIT.then(async()=>{ const p = ls.get(K, []); if (!p.length) return; try { await Store.add(T.bt, p); ls.set(K, ls.get(K, []).slice(p.length)); } catch(e){ console.warn('Bitácora pendiente de enviar', e.message); } });
+}
+const detalleDe = o => Object.entries(o).filter(([k,v])=>!['Evidencia','Hash','ModificadoPor','Clave'].includes(k) && v!=='' && v!=null).map(([k,v])=>k+': '+(/^(Fecha|Vence|Inicio|Fin$|Alta)/.test(k) && typeof v==='number' ? fmtD(toISO(v)) : v)).join(' · ');
+for (const S of [GraphStore, DemoStore]){
+  const {add, patch} = S, va = n => n.startsWith('VEH_') && n!=='VEH_Bitacora';
+  S.add = async function(n, objs){ const q = SUB?.nombre||''; await add.call(this, n, objs); if (va(n)) for (const o of objs) await anota('Alta', n, o[KEYCOL[n]], detalleDe(o), q); };
+  S.patch = async function(n, row, obj){ const q = SUB?.nombre||'', propio = BOOT; await patch.call(this, n, row, obj); if (va(n)) await anota('Hash' in obj ? (propio?'Cambio de contraseña':'Contraseña restablecida') : 'Modificación', n, row[KEYCOL[n]], 'Hash' in obj ? '' : detalleDe(obj), q); };
+}
+
+/* ----- Identificación ----- */
+function subVista(){ const L = subsDe(ME?.correo).filter(subActivo), c = $('#sbQuien').value; $('#sbCta').textContent = 'Cuenta: '+(ME?.correo||'');
+  $('#sbQuien').innerHTML = '<option value="">Elige tu nombre</option>'+L.map(r=>`<option value="${esc(r.Clave)}">${esc(r.Nombre)}</option>`).sort().join(''); if (L.some(r=>r.Clave===c)) $('#sbQuien').value = c;
+  $('#sbMsg').textContent = L.length ? '' : 'Todos los subusuarios de esta cuenta están inactivos. Pide al administrador de Mantenimiento que active el tuyo.'; }
+/* Se ejecuta en cada actualización: si la persona fue desactivada o le restablecieron la contraseña, se cierra su acceso. */
+function revisaSub(){ if (!SUB) return; const r = subReq() && subsDe(ME.correo).find(x=>x.Clave===SUB.clave); if (!r || !subActivo(r) || (r.Hash && r.Hash!==SUB.hash)) SUB = null; else SUB.rol = r.Rol; }
+function cierraSub(msg){
+  SUB = null; $('#sbPw').value = '';
+  if (MOD==='mt'){ $$('.sheet').forEach(s=>s.remove()); rgReset(); show('msub'); }
+  applyPerms(); if (msg) toast(msg);
+}
+function subActividad(){ if (!SUB) return; if (Date.now()-SUB_T > SUB_MIN*6e4) cierraSub('Se cerró tu acceso por '+SUB_MIN+' minutos sin uso.'); else { SUB_T = Date.now(); SUB_AV = false; } }
+function subReloj(){ if (!SUB) return; const f = SUB_MIN*6e4-(Date.now()-SUB_T); if (f<=0) cierraSub('Se cerró tu acceso por '+SUB_MIN+' minutos sin uso.'); else if (f<6e4 && !SUB_AV){ SUB_AV = true; toast('Tu acceso se cerrará en un minuto por falta de uso. Toca la pantalla para continuar.','bad'); } }
+['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev, subActividad, true)); setInterval(subReloj, 1e4); document.addEventListener('visibilitychange', ()=>{ if (!document.hidden) subReloj(); });
+$('#sbForm').onsubmit = async e => {
+  e.preventDefault(); const clave = $('#sbQuien').value, pw = $('#sbPw').value, b = $('#sbOk'), I = ls.get('ga_sub_int', {}), i = I[clave]||{n:0,t:0};
+  if (!clave){ toast('Elige tu nombre.','bad'); return; } if (!pw){ toast('Escribe tu contraseña.','bad'); return; }
+  if (i.n>=SUB_INT && Date.now()<i.t){ toast(`Demasiados intentos. Espera ${Math.ceil((i.t-Date.now())/6e4)} minuto(s).`,'bad'); return; }
+  b.disabled = true; b.textContent = 'Verificando…';
+  try {
+    try { DB[T.sb] = await Store.load(T.sb); } catch(err){}   // toma bajas y restablecimientos recientes
+    const r = subsDe(ME.correo).find(x=>x.Clave===clave && subActivo(x));
+    if (!r){ toast('Ese subusuario ya no está activo.','bad'); subVista(); return; }
+    if (!r.Hash) throw new Error('se requiere conexión para verificar la contraseña');
+    $('#sbPw').value = '';
+    if (!await cotejaHuella(pw, r.Hash)){ const n = (i.n>=SUB_INT ? 0 : i.n)+1; I[clave] = {n, t:Date.now()+5*6e4}; ls.set('ga_sub_int', I); toast(n>=SUB_INT ? 'Contraseña incorrecta. Espera 5 minutos o pide al administrador que la restablezca.' : `Contraseña incorrecta. Te quedan ${SUB_INT-n} intento(s).`,'bad'); if (n>=SUB_INT) await anota('Acceso bloqueado por intentos', T.sb, clave, '', r.Nombre); return; }
+    delete I[clave]; ls.set('ga_sub_int', I);
+    const entra = async h => { SUB = {clave, nombre:r.Nombre, rol:r.Rol, hash:h}; SUB_T = Date.now(); SUB_AV = false; applyPerms(); rgReset(); show(homeMod('mt')); toast('Hola, '+r.Nombre+'.','ok'); await anota('Entrada', T.sb, clave, ''); };
+    if (/^s/i.test(String(r.Cambiar||''))) cambiaClave(r, pw, entra); else await entra(r.Hash);
+  } catch(err){ toast('No se pudo entrar: '+err.message+'.','bad'); }
+  finally { b.disabled = false; b.textContent = 'Entrar'; }
+};
+$('#sbMenu').onclick = () => { if (hasHer()) show('menu'); };
+/* Cambio de contraseña por la propia persona. Con «entra» es el primer acceso y la anterior ya se verificó. */
+function cambiaClave(r, anterior, entra){
+  const sh = document.createElement('div'); sh.className='sheet'; const inp = (id,l) => `<div class="f"><label for="${id}">${l}</label><input id="${id}" type="password" autocomplete="new-password"></div>`;
+  sh.innerHTML = `<form class="in"><h3>${entra?'Crea tu contraseña':'Cambiar mi contraseña'}</h3><p class="note">${esc(r.Nombre)} · Al menos 8 caracteres, con letras y números. No la compartas: lo que se capture con ella queda a tu nombre.</p>${entra?'':inp('cpA','Contraseña actual')}${inp('cpN','Contraseña nueva')}${inp('cpR','Repite la contraseña nueva')}<div class="actions"><button class="btn ghost" type="button" data-a="x">Cancelar</button><button class="btn pri" type="submit">Guardar</button></div></form>`;
+  document.body.appendChild(sh); sh.querySelector('input').focus(); sh.onclick = e => { if (e.target===sh || e.target.dataset.a==='x') sh.remove(); };
+  sh.querySelector('form').onsubmit = async e => {
+    e.preventDefault(); const n = $('#cpN').value, act = entra ? anterior : $('#cpA').value, mal = claveMala(n), b = sh.querySelector('[type=submit]');
+    if (mal){ toast(mal,'bad'); return; } if (n!==$('#cpR').value){ toast('Las contraseñas no coinciden.','bad'); return; } if (n===act){ toast('La contraseña nueva debe ser distinta de la anterior.','bad'); return; }
+    b.disabled = true;
+    try {
+      DB[T.sb] = await Store.load(T.sb); const f = subsDe(ME.correo).find(x=>x.Clave===r.Clave && subActivo(x)); if (!f) throw new Error('el subusuario ya no está activo');
+      if (!await cotejaHuella(act, f.Hash)){ toast(entra ? 'La contraseña temporal ya cambió. Vuelve a entrar.' : 'La contraseña actual no es correcta.','bad'); b.disabled = false; return; }
+      const h = await nuevaHuella(n); BOOT = true; let p; try { p = Store.patch(T.sb, f, {Hash:h, Cambiar:'No'}); } finally { BOOT = false; } await p;
+      f.Hash = h; f.Cambiar = 'No'; if (SUB) SUB.hash = h; sh.remove(); if (entra) await entra(h); else toast('Contraseña actualizada.','ok');
+    } catch(err){ b.disabled = false; toast('No se guardó: '+err.message,'bad'); }
+  };
+}
+
+/* ----- Administración (administrador de Mantenimiento) ----- */
+function adminSubs(cuenta, rolCta){
+  $$('.sheet').forEach(s=>s.remove()); const sh = document.createElement('div'); sh.className='sheet'; const roles = rolesSub(rolCta);
+  const L = subsDe(cuenta).sort((a,b)=>String(a.Nombre).localeCompare(String(b.Nombre))), ult = c => (DB[T.bt]?.rows||[]).filter(r=>r.Accion==='Entrada' && r.Clave===c).at(-1)?.Fecha;
+  sh.innerHTML = `<div class="in"><h3>Subusuarios · ${esc(cuenta)}</h3><p class="note">Con al menos un subusuario, esta cuenta pide nombre y contraseña para entrar a Mantenimiento.</p>
+    <ul class="list">${L.map(r=>`<li class="tap" data-c="${esc(r.Clave)}"><div class="main"><div class="t1">${esc(r.Nombre)}</div><div class="t2">${ult(r.Clave)?'Última entrada: '+fmtH(ult(r.Clave)):'Sin entradas registradas'}${/^s/i.test(String(r.Cambiar))?' · contraseña temporal':''}</div></div><div class="num"><span class="pill ${subActivo(r)?ROL_MT[r.Rol]?.cls||'gray':'gray'}">${subActivo(r)?esc(r.Rol):'Inactivo'}</span></div></li>`).join('')||'<li class="empty">Sin subusuarios: la cuenta entra directamente.</li>'}</ul>
+    <div class="actions" style="margin-top:12px"><button class="btn ghost" data-a="x">Cerrar</button><button class="btn pri" data-a="nuevo">Agregar subusuario</button></div></div>`;
+  document.body.appendChild(sh); const volver = () => adminSubs(cuenta, rolCta);
+  sh.onclick = e => { const a = e.target.dataset.a, li = e.target.closest('li[data-c]'); if (e.target===sh || a==='x'){ sh.remove(); return; }
+    if (li) editSub(L.find(r=>r.Clave===li.dataset.c), roles, volver);
+    if (a==='nuevo') formSheet('Agregar subusuario', [{k:'Nombre', l:'Nombre completo', v:''}, {k:'Rol', l:'Rol en Mantenimiento', type:'select', opts:roles, v:roles.includes('Operador')?'Operador':roles[0]}], async v => {
+      const nom = up(v.Nombre); if (!/^[A-ZÁÉÍÓÚÜÑ][A-ZÁÉÍÓÚÜÑ .'-]{2,59}$/.test(nom)){ toast('Escribe el nombre completo, solo con letras.','bad'); return false; }
+      const clave = cuenta.toLowerCase()+' | '+nom, tmp = claveTemporal(), h = await nuevaHuella(tmp); DB[T.sb] = await Store.load(T.sb);
+      if (subsDe(cuenta).some(r=>r.Clave===clave)){ toast('Ese nombre ya está registrado en la cuenta.','bad'); return false; }
+      const obj = {Rol:v.Rol, Estado:'Activo', Hash:h, Cambiar:'Sí', ModificadoPor:quienSoy()+' · '+fmtD(today())}, previo = DB[T.sb].rows.find(r=>r.Clave===clave);
+      if (previo) await Store.patch(T.sb, previo, obj); else await Store.add(T.sb, [{Clave:clave, Cuenta:cuenta.toLowerCase(), Nombre:nom, Alta:toSerial(today()), ...obj}]);
+      await recargaSubs(); volver(); muestraTemporal(nom, tmp); }); };
+}
+async function recargaSubs(){ DB[T.sb] = await Store.load(T.sb); DB[T.bt] = await Store.load(T.bt); renderUsuarios(); }
+function editSub(r, roles, volver){
+  const sh = document.createElement('div'); sh.className='sheet'; const op = roles.includes(r.Rol) ? roles : [r.Rol, ...roles];
+  sh.innerHTML = `<div class="in"><h3>${esc(r.Nombre)}</h3><div class="f"><label for="esRol">Rol en Mantenimiento</label><select id="esRol">${op.map(k=>`<option ${k===r.Rol?'selected':''}>${esc(k)}</option>`).join('')}</select></div>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:600;margin:4px 0 14px"><input type="checkbox" id="esAct" ${subActivo(r)?'checked':''}> Activo (puede entrar con su contraseña)</label>
+    <div class="actions"><button class="btn ghost" data-a="x">Cancelar</button><button class="btn pri" data-a="ok">Guardar</button></div>
+    <div class="actions" style="flex-direction:column;margin-top:10px"><button class="btn" data-a="pw">Restablecer contraseña</button><button class="btn" data-a="del">Eliminar subusuario</button></div></div>`;
+  document.body.appendChild(sh);
+  sh.onclick = async e => { const b = e.target, a = b.dataset.a; if (b===sh || a==='x'){ sh.remove(); return; } if (!['ok','pw','del'].includes(a)) return;
+    if (a!=='ok' && b.dataset.arm!=='1'){ b.dataset.arm='1'; b.textContent = a==='del' ? '¿Eliminar? Sus registros se conservan. Tocar otra vez' : '¿Restablecer? La contraseña actual dejará de servir. Tocar otra vez'; return; }
+    b.disabled = true;
+    try {
+      const tmp = a==='pw' ? claveTemporal() : '', base = {ModificadoPor:quienSoy()+' · '+fmtD(today())}, obj = a==='pw' ? {Hash:await nuevaHuella(tmp), Cambiar:'Sí', ...base} : a==='del' ? {Estado:'Eliminado', ...base} : {Rol:$('#esRol').value, Estado:$('#esAct').checked?'Activo':'Inactivo', ...base};
+      DB[T.sb] = await Store.load(T.sb); const f = DB[T.sb].rows.find(x=>x.Clave===r.Clave); if (!f) throw new Error('el subusuario ya no existe');
+      await Store.patch(T.sb, f, obj); await recargaSubs(); volver(); if (tmp) muestraTemporal(r.Nombre, tmp); else toast(a==='del'?'Subusuario eliminado.':'Actualizado: '+r.Nombre,'ok');
+    } catch(err){ b.disabled = false; toast('No se guardó: '+err.message,'bad'); } };
+}
+function muestraTemporal(nom, tmp){
+  const sh = document.createElement('div'); sh.className='sheet';
+  sh.innerHTML = `<div class="in"><h3>Contraseña temporal</h3><p class="note">Entrégala solo a <b>${esc(nom)}</b>. Se muestra una sola vez y la persona deberá crear la suya al entrar.</p><p id="tmpPw" style="font:700 26px/1.4 ui-monospace,Consolas,monospace;letter-spacing:2px;text-align:center;margin:14px 0;user-select:all">${tmp}</p><div class="actions"><button class="btn" data-a="cp">Copiar</button><button class="btn pri" data-a="x">Listo</button></div></div>`;
+  document.body.appendChild(sh); sh.onclick = async e => { const a = e.target.dataset.a; if (a==='x') sh.remove(); if (a==='cp') try { await navigator.clipboard.writeText(tmp); toast('Copiada.','ok'); } catch(err){ toast('No se pudo copiar; anótala.','bad'); } };
+}
+const fmtH = f => { const s = typeof f==='number' ? new Date(Math.round((f-25569)*864e5)).toISOString() : String(f||''); return fmtD(s.slice(0,10))+' '+s.slice(11,16); };
+function renderBitacora(){
+  const c = $('#uBitCard'); c.hidden = MOD!=='mt' || !can('veh_usuarios'); if (c.hidden) return;
+  const N = {VEH_Unidades:'Unidad', VEH_Servicios:'Servicio', VEH_Gastos:'Gasto', VEH_Planes:'Plan preventivo', VEH_Seguros:'Póliza', VEH_Usuarios:'Usuario', VEH_Subusuarios:'Subusuario'}, L = (DB[T.bt]?.rows||[]).slice(-40).reverse();
+  $('#uBit').innerHTML = L.map(r=>`<li><div class="main"><div class="t1">${esc(r.Subusuario||r.Cuenta)}</div><div class="t2">${fmtH(r.Fecha)} · ${esc(r.Accion)}${r.Accion==='Entrada'?'':' · '+esc((N[r.Tabla]||r.Tabla)+' '+r.Clave)}${r.Subusuario?' · '+esc(r.Cuenta):''}${r.Detalle?`<br>${esc(r.Detalle)}`:''}</div></div></li>`).join('') || '<li class="empty">Sin movimientos registrados todavía.</li>';
+}
+
 /* ---------------- Carga y cálculo ---------------- */
 let MAT = new Map(), MATD = new Map(), OB = [], NET = new Map(), REPAR = [];
 const vacia = n => ({headers:[...COLS[n]], rows:[], miss:[]});
-const moduloTabla = n => n.startsWith('VEH_') ? hasMt() : hasHer();   // cada persona descarga solo los datos de sus módulos
+const moduloTabla = n => n===T.bt ? can('veh_usuarios') : n.startsWith('VEH_') ? hasMt() : hasHer();   // cada persona descarga solo los datos de sus módulos
 async function reload(){
   setStatus('Actualizando…'); const tenia = !!ME;
   try {
-    for (const name of [T.us, T.um]) DB[name] = await Store.load(name);
+    for (const name of [T.us, T.um, T.sb]) DB[name] = await Store.load(name);
     await resolveMe();
-    for (const name of Object.keys(COLS)) if (name!==T.us && name!==T.um) DB[name] = moduloTabla(name) ? await Store.load(name) : vacia(name);
+    for (const name of Object.keys(COLS)) if (![T.us, T.um, T.sb].includes(name)) DB[name] = moduloTabla(name) ? await Store.load(name) : vacia(name);
     const miss = Object.entries(DB).filter(([,t]) => t.miss.length).map(([n,t]) => n+': '+t.miss.join(', '));
     if (miss.length) toast('Faltan columnas en Excel → '+miss.join(' · '), 'bad');
-    ls.set('ga_cache_'+(Store===DemoStore?'demo':CFG.itemId), DB);
+    ls.set('ga_cache_'+(Store===DemoStore?'demo':CFG.itemId), {...DB, [T.sb]:{...DB[T.sb], rows:DB[T.sb].rows.map(x=>({...x, Hash:''}))}});   // las huellas de contraseña no se guardan en el equipo
     setStatus((Store===DemoStore?'Modo demostración':'Conectado · '+(CFG.fileName||'Excel'))+' · '+new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'}), 'on');
   } catch(e){
     const c = ls.get('ga_cache_'+(Store===DemoStore?'demo':CFG.itemId), null);
@@ -1009,6 +1166,7 @@ async function reload(){
   }
   compute(); renderAll();
   if (tenia && !ME){ $('#naMail').textContent = USER.email; show('noacc'); }
+  else if (MOD==='mt' && subReq() && !SUB){ if ($('#v-msub').hidden) cierraSub(); else subVista(); }
 }
 const keyOf = r => r.Codigo ? String(r.Codigo) : '#'+up(r.Material);
 function matOf(r){ return MAT.get(String(r.Codigo||'')) || MATD.get(up(r.Material)) || null; }
@@ -1541,7 +1699,7 @@ function renderMenu(){
   $('#tileMtBd').innerHTML = (ab?`<span class="pill amber">${ab} servicio(s) abiertos</span>`:'') + (venc?`<span class="pill red">${venc} preventivo(s) vencidos</span>`:'');
 }
 function renderMt(v){
-  if (!DB[T.vu]) return;
+  if (!DB[T.vu] || (subReq() && !SUB)) return;
   const opts = (all) => (all?'<option value="">Todas las unidades</option>':'') + UN().filter(u=>up(u.Estado)!=='BAJA'||all).map(u=>`<option value="${esc(u.Unidad)}">${esc(u.Unidad)}</option>`).join('');
   for (const id of ['#svUni','#rpUni']){ const s=$(id), c=s.value; s.innerHTML=opts(true); s.value=c; }
   $('#dlProv').innerHTML = [...new Set([...SRV().map(s=>s.Proveedor), ...GAS().map(g=>g.Proveedor)].map(up).filter(Boolean))].sort().map(p=>`<option value="${esc(p)}">`).join('');
@@ -1678,7 +1836,7 @@ function editSeguro(n){
     toast('Subiendo la póliza…');
     const nom = ('SEGURO_'+up(n)+'_'+v.Poliza).replace(/[^A-Z0-9]+/g,'_')+'_'+v.Fin+'.pdf';
     const pdf = await Store.uploadItem(v.PDF, nom, 'Pólizas de seguro');
-    const quien = up(ME?.nombre||USER.name)||USER.email;
+    const quien = SUB ? quienReg() : up(ME?.nombre||USER.name)||USER.email;
     await Store.add(T.vsg, [{Clave:clave, Unidad:up(n), Aseguradora:v.Aseguradora, Poliza:v.Poliza, Cobertura:v.Cobertura, Inicio:isoOrNull(v.Inicio), Fin:toSerial(v.Fin), Costo:num(v.Costo)||'', PDF:pdf.u, Registro:quien, Nota:v.Nota, Aviso:''}]);
     if (num(v.Costo)) await Store.add(T.vg, [{Folio:newF('G'), Fecha:toSerial(v.Inicio||today()), Unidad:up(n), Categoria:'Seguro', Concepto:'Póliza '+v.Poliza+' · '+v.Cobertura, Lectura:'', Litros:'', Importe:num(v.Costo), Proveedor:v.Aseguradora, Factura:v.Poliza, Vence:toSerial(v.Fin), Registro:quien, Evidencia:metaStr({fotos:[{u:pdf.u, id:pdf.id||undefined, t:'Póliza de seguro', f:today(), pdf:true}]})}]);
     DB[T.vu] = await Store.load(T.vu); const u = unidad(n);
@@ -1701,7 +1859,7 @@ function editPlan(n, p){
 let RG = 'srv', RG_FILES = [], RG_FIRMA = null;
 const RGT = { srv:{t:'Servicio', cap:'veh_reg'}, comb:{t:'Combustible', cap:'veh_comb'}, gas:{t:'Otro gasto', cap:'veh_reg'}, falla:{t:'Reportar falla', cap:'veh_rep'} };
 function rgFirmaPaint(){ const b=$('#rgFirmaBox'); if (!b) return; b.innerHTML = RG_FIRMA ? `<img src="${RG_FIRMA}" alt="Firma de quien reporta" style="max-height:80px;max-width:100%">` : '<span class="hint" style="margin:0">Toca para firmar</span>'; b.classList.toggle('done', !!RG_FIRMA); }
-function rgReset(){ RG_FILES=[]; RG_FIRMA=null; rgFirmaPaint(); $('#rgRepNom').value = up(ME?.nombre||USER.name||''); ['#rgLec','#rgCon','#rgProg','#rgFalla','#rgGCon','#rgLts','#rgImpC','#rgMO','#rgRef','#rgImpG','#rgProv','#rgFac','#rgNota','#rgVence'].forEach(id=>$(id).value=''); $('#rgFecha').value=today(); $('#rgFotoTxt').textContent='Fotos o comprobante (opcional, puedes elegir varias)'; if (!can(RGT[RG].cap)) RG = Object.keys(RGT).find(k=>can(RGT[k].cap)) || 'falla'; }
+function rgReset(){ RG_FILES=[]; RG_FIRMA=null; rgFirmaPaint(); $('#rgRepNom').value = SUB ? SUB.nombre : up(ME?.nombre||USER.name||''); ['#rgLec','#rgCon','#rgProg','#rgFalla','#rgGCon','#rgLts','#rgImpC','#rgMO','#rgRef','#rgImpG','#rgProv','#rgFac','#rgNota','#rgVence'].forEach(id=>$(id).value=''); $('#rgFecha').value=today(); $('#rgFotoTxt').textContent='Fotos o comprobante (opcional, puedes elegir varias)'; if (!can(RGT[RG].cap)) RG = Object.keys(RGT).find(k=>can(RGT[k].cap)) || 'falla'; }
 function rgPaint(){
   if (!can(RGT[RG].cap)) RG = Object.keys(RGT).find(k=>can(RGT[k].cap)) || 'falla';
   $('#rgTipo').innerHTML = Object.entries(RGT).filter(([,x])=>can(x.cap)).map(([k,x])=>`<button type="button" data-k="${k}" aria-pressed="${k===RG}">${x.t}</button>`).join('');
@@ -1738,7 +1896,7 @@ function padFirma(titulo, onOk){
 $('#rgFirmaBox').onclick = () => padFirma('Quien reporta la falla', d => { RG_FIRMA = d; rgFirmaPaint(); });
 const dataUrlBlob = d => { const [h, b64] = d.split(','); const bin = atob(b64), u = new Uint8Array(bin.length); for (let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); return new Blob([u], {type:(h.match(/data:([^;]+)/)||[])[1]||'image/png'}); };
 $('#rgSave').onclick = async () => {
-  const u = unidad($('#rgUni').value), fecha = $('#rgFecha').value, lec = num($('#rgLec').value), nota = $('#rgNota').value.trim(), quien = up(USER.name)||USER.email||'demo';
+  const u = unidad($('#rgUni').value), fecha = $('#rgFecha').value, lec = num($('#rgLec').value), nota = $('#rgNota').value.trim(), quien = quienMt(), reg = quienReg();
   if (!u){ toast('Elige la unidad.','bad'); return; } if (!fecha){ toast('Indica la fecha.','bad'); return; }
   if (lec && medL(u) && num(u.Lectura) && lec < num(u.Lectura) && $('#rgSave').dataset.ok!=='1'){ $('#rgSave').dataset.ok='1'; toast(`La lectura es menor a la última registrada (${num(u.Lectura).toLocaleString('es-MX')}). Toca Guardar otra vez para confirmar.`,'bad'); return; }
   if (RG==='falla'){ if (!$('#rgFalla').value.trim()){ toast('Describe la falla.','bad'); return; } if (!up($('#rgRepNom').value)){ toast('Escribe el nombre de quien reporta.','bad'); $('#rgRepNom').focus(); return; } if (!RG_FIRMA){ toast('Falta la firma de quien reporta.','bad'); return; } }
@@ -1752,9 +1910,9 @@ $('#rgSave').onclick = async () => {
       if (RG==='srv' && !con){ toast('Escribe el concepto del servicio.','bad'); b.disabled=false; return; }
       if (RG==='falla' && !$('#rgFalla').value.trim()){ toast('Describe la falla.','bad'); b.disabled=false; return; }
       const mo = num($('#rgMO').value), rf = num($('#rgRef').value);
-      const row = {Folio:newF('OS'), Unidad:u.Unidad, Tipo: RG==='falla'?'Correctivo':$('#rgSTipo').value, Concepto:con, Estatus:est, FechaReporte:F, Reporto:quien, FechaProgramada:isoOrNull($('#rgProg').value), FechaInicio: ['En proceso','Esperando refacción','Terminado'].includes(est)?F:'', FechaTermino: est==='Terminado'?F:'', Lectura:lec||'', Proveedor:up($('#rgProv').value), CostoManoObra:mo||'', CostoRefacciones:rf||'', CostoTotal:(mo+rf)||'', Factura:$('#rgFac').value.trim(), Responsable: RG==='srv'?quien:'', Nota: RG==='falla' ? [$('#rgFalla').value.trim(), nota].filter(Boolean).join(' · ') : nota, Evidencia: metaStr({fotos:subidas, falla: RG==='falla' ? $('#rgFalla').value.trim() : ''})};
+      const row = {Folio:newF('OS'), Unidad:u.Unidad, Tipo: RG==='falla'?'Correctivo':$('#rgSTipo').value, Concepto:con, Estatus:est, FechaReporte:F, Reporto:quien, FechaProgramada:isoOrNull($('#rgProg').value), FechaInicio: ['En proceso','Esperando refacción','Terminado'].includes(est)?F:'', FechaTermino: est==='Terminado'?F:'', Lectura:lec||'', Proveedor:up($('#rgProv').value), CostoManoObra:mo||'', CostoRefacciones:rf||'', CostoTotal:(mo+rf)||'', Factura:$('#rgFac').value.trim(), Responsable: RG==='srv'?quien:'', Nota: RG==='falla' ? [$('#rgFalla').value.trim(), nota].filter(Boolean).join(' · ') : nota, Evidencia: metaStr({fotos:subidas, falla: RG==='falla' ? $('#rgFalla').value.trim() : '', capturo: SUB ? reg : ''})};
       if (RG==='falla'){ const nomR = up($('#rgRepNom').value); const fr = await Store.uploadItem(dataUrlBlob(RG_FIRMA), 'FIRMA_REPORTE_'+row.Folio+'.png', 'Evidencias mantenimiento');
-        row.Reporto = nomR; row.Evidencia = metaStr({fotos:subidas, falla:$('#rgFalla').value.trim(), firmaRep:{u:fr.u, id:fr.id||undefined, d: fr.id ? undefined : RG_FIRMA, n:nomR, f:new Date().toISOString()}, capturo: quien}); nuevaFalla = {folio:row.Folio, firma:RG_FIRMA}; }
+        row.Reporto = nomR; row.Evidencia = metaStr({fotos:subidas, falla:$('#rgFalla').value.trim(), firmaRep:{u:fr.u, id:fr.id||undefined, d: fr.id ? undefined : RG_FIRMA, n:nomR, f:new Date().toISOString()}, capturo: reg}); nuevaFalla = {folio:row.Folio, firma:RG_FIRMA}; }
       await Store.add(T.vs, [row]);
       if (est==='En proceso' || est==='Esperando refacción') await Store.patch(T.vu, u, {Estado:'En taller'});
     } else {
@@ -1762,7 +1920,7 @@ $('#rgSave').onclick = async () => {
       if (!imp){ toast('Captura el importe.','bad'); b.disabled=false; return; }
       if (RG==='comb' && !num($('#rgLts').value)){ toast('Captura los litros.','bad'); b.disabled=false; return; }
       const vence = $('#rgVence').value;
-      await Store.add(T.vg, [{Folio:newF('G'), Fecha:F, Unidad:u.Unidad, Categoria:cat, Concepto: RG==='comb' ? (['TRACTOCAMIÓN','CAMIÓN','GRÚA','MONTACARGAS','EQUIPO PESADO'].includes(up(u.Tipo))?'Diésel':'Gasolina') : $('#rgGCon').value.trim(), Lectura:lec||'', Litros: RG==='comb' ? num($('#rgLts').value) : '', Importe:imp, Proveedor:up($('#rgProv').value), Factura:$('#rgFac').value.trim(), Vence:isoOrNull(vence), Registro:quien, Evidencia:url}]);
+      await Store.add(T.vg, [{Folio:newF('G'), Fecha:F, Unidad:u.Unidad, Categoria:cat, Concepto: RG==='comb' ? (['TRACTOCAMIÓN','CAMIÓN','GRÚA','MONTACARGAS','EQUIPO PESADO'].includes(up(u.Tipo))?'Diésel':'Gasolina') : $('#rgGCon').value.trim(), Lectura:lec||'', Litros: RG==='comb' ? num($('#rgLts').value) : '', Importe:imp, Proveedor:up($('#rgProv').value), Factura:$('#rgFac').value.trim(), Vence:isoOrNull(vence), Registro:reg, Evidencia:url}]);
       if (vence && !$('#rgVenceF').hidden){ const k = {Seguro:'VenceSeguro', 'Verificación':'VenceVerificacion', 'Tenencia y derechos':'VenceTenencia'}[cat]; if (k){ DB[T.vu] = await Store.load(T.vu); await Store.patch(T.vu, unidad(u.Unidad), {[k]:toSerial(vence)}); } }
     }
     if (lec && medL(u) && lec >= num(u.Lectura)){ DB[T.vu] = await Store.load(T.vu); await Store.patch(T.vu, unidad(u.Unidad), {Lectura:lec, FechaLectura:F}); }
@@ -1789,7 +1947,7 @@ function openSrv(folio){
   const sh = document.createElement('div'); sh.className='sheet';
   sh.innerHTML = `<div class="in"><h3>${esc(s.Folio)} <span class="pill ${stCls(s.Estatus)}">${esc(s.Estatus)}</span></h3>
     <div class="kv"><b>Unidad</b><span>${esc(s.Unidad)}</span><b>Tipo</b><span>${esc(s.Tipo)}</span><b>Concepto</b><span>${esc(s.Concepto||'—')}</span><b>Reportó</b><span>${esc(s.Reporto||'—')} · ${fmtD(toISO(s.FechaReporte))}</span>${toISO(s.FechaProgramada)?`<b>Programado</b><span>${fmtD(toISO(s.FechaProgramada))}</span>`:''}${toISO(s.FechaInicio)?`<b>Inicio</b><span>${fmtD(toISO(s.FechaInicio))}</span>`:''}${toISO(s.FechaTermino)?`<b>Terminado</b><span>${fmtD(toISO(s.FechaTermino))}</span>`:''}${num(s.Lectura)?`<b>Lectura</b><span>${num(s.Lectura).toLocaleString('es-MX')} ${medL(u)}</span>`:''}<b>Proveedor</b><span>${esc(s.Proveedor||'—')}</span><b>Mano de obra</b><span class="money">${mxn(s.CostoManoObra)}</span><b>Refacciones</b><span class="money">${mxn(s.CostoRefacciones)}</span><b>Total</b><span class="money" style="font-weight:700">${mxn(s.CostoTotal)}</span>${s.Factura?`<b>Factura</b><span>${esc(s.Factura)}</span>`:''}${s.Responsable?`<b>Responsable</b><span>${esc(s.Responsable)}</span>`:''}${s.Nota?`<b>Nota</b><span>${esc(s.Nota)}</span>`:''}</div>
-    ${(()=>{ const me=metaDe(s); return (me.ejecuto||me.apta) ? `<div class="kv" style="margin-top:-4px">${me.ejecuto?`<b>Realizó</b><span>${esc(me.ejecuto)}</span>`:''}${me.apta?`<b>Apta para operar</b><span>${esc(me.apta)}</span>`:''}</div>` : ''; })()}
+    ${(()=>{ const me=metaDe(s); return (me.ejecuto||me.apta||me.capturo) ? `<div class="kv" style="margin-top:-4px">${me.ejecuto?`<b>Realizó</b><span>${esc(me.ejecuto)}</span>`:''}${me.apta?`<b>Apta para operar</b><span>${esc(me.apta)}</span>`:''}${me.capturo?`<b>Capturó</b><span>${esc(me.capturo)}</span>`:''}</div>` : ''; })()}
     <h3 style="font-size:14px;margin:10px 0 0">Evidencia fotográfica <small style="color:var(--ink-3);font-weight:600">${metaDe(s).fotos.length} foto(s)</small></h3>
     <div class="gal" id="srvGal">${metaDe(s).fotos.map((f,i)=>`<figure data-i="${i}"><div class="ld">Cargando…</div><figcaption>${esc(f.t||'Foto')} · ${fmtD(f.f)}</figcaption></figure>`).join('') || '<p class="hint" style="grid-column:1/-1;margin:0">Sin fotos. Usa «Agregar fotos» (antes, durante y después del trabajo).</p>'}</div>
     <div class="actions" style="flex-direction:column">
@@ -1815,7 +1973,7 @@ function openSrv(folio){
 }
 async function cambiaEst(s, st, extra={}){
   const obj = {Estatus:st, ...extra}; if (st==='En proceso' && !toISO(s.FechaInicio)) obj.FechaInicio = toSerial(today());
-  if (!s.Responsable && can('veh_reg')) obj.Responsable = up(USER.name)||USER.email;
+  if (!s.Responsable && can('veh_reg')) obj.Responsable = quienMt();
   await Store.patch(T.vs, s, obj);
   const u = unidad(s.Unidad); if (u){ const abiertosEnTaller = st==='En proceso' || st==='Esperando refacción'; if (abiertosEnTaller && u.Estado!=='En taller') await Store.patch(T.vu, u, {Estado:'En taller'}); if ((st==='Terminado'||st==='Cancelado') && u.Estado==='En taller'){ const otros = SRV().filter(x=>x.Folio!==s.Folio && up(x.Unidad)===up(s.Unidad) && ['En proceso','Esperando refacción'].includes(x.Estatus)); if (!otros.length) await Store.patch(T.vu, u, {Estado:'Activa'}); } }
   await reload(); toast(s.Folio+': '+st,'ok'); show('vservicios');
@@ -2471,11 +2629,12 @@ function show(v){
   if (ME && HERV.includes(v) && !hasHer()) v = hasMt() ? (can('veh_ver')?'vinicio':'vnuevo') : 'noacc';
   if (ME && MTV.includes(v) && !hasMt()) v = 'inicio';
   if (ME && ['vinicio','vunidades','vservicios','vreportes'].includes(v) && !can('veh_ver')) v = 'vnuevo';
-  ['setup','noacc','usuarios','menu','inicio','vale','vales','faltantes','compras','catalogo','tablero',...MTV].forEach(x=>$('#v-'+x).hidden = x!==v);
-  if (MTV.includes(v)) MOD='mt'; else if (HERV.includes(v)) MOD='her'; else if (v!=='usuarios') MOD='';
+  if (ME && MTV.includes(v) && subReq() && !SUB) v = 'msub';
+  ['setup','noacc','msub','usuarios','menu','inicio','vale','vales','faltantes','compras','catalogo','tablero',...MTV].forEach(x=>$('#v-'+x).hidden = x!==v);
+  if (MTV.includes(v) || v==='msub') MOD='mt'; else if (HERV.includes(v)) MOD='her'; else if (v!=='usuarios') MOD='';
   paintHdr();
   const isMt = MOD==='mt', bare = !MOD;
-  $('#nav').hidden = bare || isMt; $('#navMt').hidden = bare || !isMt; $('#btnSync').hidden = v==='setup' || v==='noacc';
+  $('#nav').hidden = bare || isMt; $('#navMt').hidden = bare || !isMt || v==='msub'; if (v==='msub'){ subVista(); $('#sbMenu').hidden = !hasHer(); } $('#btnSync').hidden = v==='setup' || v==='noacc';
   $$('#navMt button').forEach(b=>b.setAttribute('aria-selected', b.dataset.v===v));
   if (MTV.includes(v)) renderMt(v); if (v==='menu') renderMenu();
   $$('#nav button').forEach(b=>b.setAttribute('aria-selected', b.dataset.v===v));
@@ -2505,12 +2664,14 @@ $('#mmAmb').onchange=renderMM; $('#mmBuscar').oninput=renderMM; $('#kBuscar').on
 $('#btnSync').onclick=async()=>{ if(!DB[T.mov]) return; const n=await flushQueue(); await reload(); if (QUEUE.some(j=>j.error)) verPendientes(); else toast(n?n+' vale(s) pendientes enviados.':QUEUE.length?QUEUE.length+' vale(s) siguen en espera de conexión.':'Datos actualizados.', QUEUE.length?'bad':'ok'); };
 $('#btnMenu').onclick=()=>{
   const s=document.createElement('div'); s.className='sheet';
-  s.innerHTML=`<div class="in"><h3>${MOD?'Menú de '+MODN[MOD]:'Configuración'}</h3><p class="note">${Store===DemoStore?'Modo demostración (datos de ejemplo en este equipo).':'Conectado como '+esc(USER.email)+' · '+esc(CFG.fileName||'')}</p><p class="note">Rol: <b>${esc(!ME?'—':MOD==='her'?ME.rolHer:MOD==='mt'?ME.rolMt:ME.rol)}</b>${ME&&MOD!=='mt'&&ME.obras!=='TODAS'?' · '+esc(ME.obras.join(', ')):''} · Versión ${APP_VERSION}</p><div class="actions" style="flex-direction:column">${MOD&&puedeUsuarios()?`<button class="btn pri" data-a="usr">Usuarios de ${MODN[MOD]}</button>`:''}${MOD==='her'&&can('reportes')?'<button class="btn" data-a="tab">Tablero de consumo</button>':''}${MOD==='her'?'<button class="btn" data-a="cat">Catálogo y stock</button>':''}${MOD==='her'&&can('usuarios')?'<button class="btn" data-a="cco">Correo de Compras</button>':''}${QUEUE.length?`<button class="btn" data-a="pen">Vales por enviar (${QUEUE.length})</button>`:''}${hasHer()&&hasMt()&&MOD?`<button class="btn" data-a="mod">Cambiar a ${MODN[MOD==='mt'?'her':'mt']}</button>`:''}${Store===DemoStore?'<select id="demoRol" class="btn" style="text-align:center">'+Object.keys(ROL_HER).flatMap(h=>Object.keys(ROL_MT).map(m=>[h,m])).filter(([h,m])=>h!=='Sin acceso'||m!=='Sin acceso').map(([h,m])=>`<option value="${h} | ${m}" ${ME&&ME.rolHer===h&&ME.rolMt===m?'selected':''}>${esc(rolTxt(h,m))}</option>`).join('')+'</select>':''}<button class="btn" data-a="cfg">Cambiar conexión o archivo</button>${Store===DemoStore?'<button class="btn" data-a="reset">Reiniciar datos de ejemplo</button>':'<button class="btn" data-a="out">Cerrar sesión</button>'}<button class="btn ghost" data-a="x">Cerrar</button></div></div>`;
+  s.innerHTML=`<div class="in"><h3>${MOD?'Menú de '+MODN[MOD]:'Configuración'}</h3><p class="note">${Store===DemoStore?'Modo demostración (datos de ejemplo en este equipo).':'Conectado como '+esc(USER.email)+' · '+esc(CFG.fileName||'')}</p><p class="note">Rol: <b>${esc(!ME?'—':MOD==='her'?ME.rolHer:MOD==='mt'?(SUB?SUB.nombre+' · '+SUB.rol:ME.rolMt):ME.rol)}</b>${ME&&MOD!=='mt'&&ME.obras!=='TODAS'?' · '+esc(ME.obras.join(', ')):''} · Versión ${APP_VERSION}</p><div class="actions" style="flex-direction:column">${MOD&&puedeUsuarios()?`<button class="btn pri" data-a="usr">Usuarios de ${MODN[MOD]}</button>`:''}${MOD==='mt'&&SUB?'<button class="btn pri" data-a="sbx">Cambiar de persona</button><button class="btn" data-a="sbp">Cambiar mi contraseña</button>':''}${MOD==='her'&&can('reportes')?'<button class="btn" data-a="tab">Tablero de consumo</button>':''}${MOD==='her'?'<button class="btn" data-a="cat">Catálogo y stock</button>':''}${MOD==='her'&&can('usuarios')?'<button class="btn" data-a="cco">Correo de Compras</button>':''}${QUEUE.length?`<button class="btn" data-a="pen">Vales por enviar (${QUEUE.length})</button>`:''}${hasHer()&&hasMt()&&MOD?`<button class="btn" data-a="mod">Cambiar a ${MODN[MOD==='mt'?'her':'mt']}</button>`:''}${Store===DemoStore?'<select id="demoRol" class="btn" style="text-align:center">'+Object.keys(ROL_HER).flatMap(h=>Object.keys(ROL_MT).map(m=>[h,m])).filter(([h,m])=>h!=='Sin acceso'||m!=='Sin acceso').map(([h,m])=>`<option value="${h} | ${m}" ${ME&&ME.rolHer===h&&ME.rolMt===m?'selected':''}>${esc(rolTxt(h,m))}</option>`).join('')+'</select>':''}<button class="btn" data-a="cfg">Cambiar conexión o archivo</button>${Store===DemoStore?'<button class="btn" data-a="reset">Reiniciar datos de ejemplo</button>':'<button class="btn" data-a="out">Cerrar sesión</button>'}<button class="btn ghost" data-a="x">Cerrar</button></div></div>`;
   s.onclick=async e=>{ const a=e.target.dataset.a; if(e.target===s||a==='x'){ s.remove(); return; }
     if(a==='mod'){ s.remove(); show(homeMod(MOD==='mt'?'her':'mt')); }
     if(a==='pen'){ s.remove(); verPendientes(); }
     if(a==='cco'){ s.remove(); editCorreoCompras(); }
     if(a==='usr'){ s.remove(); show('usuarios'); }
+    if(a==='sbx') cierraSub();
+    if(a==='sbp'){ s.remove(); cambiaClave({Clave:SUB.clave, Nombre:SUB.nombre}); }
     if(a==='tab'){ s.remove(); show('tablero'); }
     if(a==='cat'){ s.remove(); show('catalogo'); }
     if(a==='cfg'){ s.remove(); ls.set('ga_mode',''); show('setup'); }
