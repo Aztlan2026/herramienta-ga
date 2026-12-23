@@ -193,6 +193,10 @@ nav.tabs button.cta[aria-selected="true"]{color:var(--red)}
 .sheet .actions>*{min-width:0;max-width:100%}
 .lsel .btn.sm{padding:4px 8px;font-size:12.5px}
 nav.tabs .badge{position:absolute;top:3px;right:16%;background:var(--red);color:#fff;font-size:10px;font-weight:700;border-radius:9px;min-width:17px;height:17px;display:grid;place-items:center;padding:0 4px}
+.gsec{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:12px;padding:7px 10px;border-radius:8px;background:var(--blue-soft);color:var(--navy);font-size:13px}
+.gsec+.line{border-top:0}
+.gsec span{font-size:12px;color:var(--ink-2)}
+.vtab tr.gr td{background:var(--blue-soft);color:var(--navy);font-weight:700;text-align:left}
 body[data-mod=mt] .top{border-top:4px solid var(--red)}
 body[data-mod=her] .top{border-top:4px solid var(--blue-2)}
 </style>
@@ -256,11 +260,13 @@ body[data-mod=her] .top{border-top:4px solid var(--blue-2)}
       </div>
     </div>
     <div class="card">
-      <h3>Herramienta <small id="linesN">0 renglones</small></h3>
+      <h3>Artículos <small id="linesN">0 renglones</small></h3>
+      <div class="chips" id="vGrupo"></div>
       <div class="addrow">
-        <div class="f" style="margin:0"><label for="vMat">Material</label><input id="vMat" list="dlMat" placeholder="Busca por nombre o código" autocomplete="off"></div>
+        <div class="f" style="margin:0"><label for="vMat" id="vMatL">Artículo</label><input id="vMat" list="dlMatV" placeholder="Busca por nombre o código" autocomplete="off"></div>
         <div class="f" style="margin:0"><label for="vCant">Cant.</label><input id="vCant" type="number" inputmode="numeric" min="1" value="1"></div>
       </div>
+      <div class="f" id="vUniF" style="margin:8px 0 0" hidden><label for="vUni">Unidad</label><select id="vUni"></select></div>
       <p class="hint" id="matHint" style="margin-top:6px"></p>
       <div class="actions"><button class="btn ghost" id="btnAddLine" type="button">Agregar renglón</button><button class="btn" id="btnLoadPend" type="button" hidden>Cargar faltantes</button></div>
       <div id="lines" style="margin-top:8px"></div>
@@ -416,7 +422,7 @@ body[data-mod=her] .top{border-top:4px solid var(--blue-2)}
   <!-- CATÁLOGO -->
   <section id="v-catalogo" hidden>
     <h2 class="vt">Catálogo y stock</h2><p class="vs">Materiales, existencias y obras.</p>
-    <div class="subtabs" id="ktTabs"><button data-s="buscar" aria-selected="true">Existencias</button><button data-s="reparacion" aria-selected="false">En reparación</button><button data-s="ajuste" aria-selected="false">Ajuste de stock</button><button data-s="alta" aria-selected="false">Alta de material</button><button data-s="obras" aria-selected="false">Obras</button></div>
+    <div class="subtabs" id="ktTabs"><button data-s="buscar" aria-selected="true">Existencias</button><button data-s="reparacion" aria-selected="false">En reparación</button><button data-s="grupos" aria-selected="false">Clasificación</button><button data-s="ajuste" aria-selected="false">Ajuste de stock</button><button data-s="alta" aria-selected="false">Alta de material</button><button data-s="obras" aria-selected="false">Obras</button></div>
     <div id="kt-buscar">
       <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="kBuscar" placeholder="Buscar material o código"></div>
       <div class="card"><ul class="list" id="kList"></ul><p class="note" id="kN" style="margin:8px 0 0"></p></div>
@@ -424,6 +430,12 @@ body[data-mod=her] .top{border-top:4px solid var(--blue-2)}
     <div id="kt-reparacion" hidden>
       <div class="card"><h3>En reparación <small id="rpaN"></small></h3><p class="note" style="margin:-4px 0 10px">Herramienta dañada o incompleta. No cuenta como disponible en taller.</p><ul class="list" id="rpaList"></ul></div>
       <button class="btn block" id="btnRepar" type="button">Enviar a reparación desde taller</button>
+    </div>
+    <div id="kt-grupos" hidden>
+      <p class="note" style="margin:0 0 10px">Define en qué sección del vale aparece cada artículo del catálogo. El material se escribe libre en el vale y no se clasifica aquí. Los cambios aplican a los vales nuevos.</p>
+      <div class="filters"><select id="gFil" aria-label="Sección"></select><select id="gCat" aria-label="Categoría"></select></div>
+      <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="gBuscar" placeholder="Buscar artículo o código"></div>
+      <div class="card"><ul class="list" id="gList"></ul><p class="note" id="gN" style="margin:8px 0 0"></p></div>
     </div>
     <div id="kt-ajuste" hidden><div class="card">
       <div class="f"><label for="aMat">Material</label><input id="aMat" list="dlMat" placeholder="Busca por nombre o código" autocomplete="off"></div>
@@ -434,6 +446,7 @@ body[data-mod=her] .top{border-top:4px solid var(--blue-2)}
     </div></div>
     <div id="kt-alta" hidden><div class="card">
       <div class="f"><label for="nCat">Categoría</label><input id="nCat" list="dlCats" placeholder="HERRAMIENTA MENOR" autocomplete="off"></div>
+      <div class="f"><label for="nGru">Sección del vale</label><select id="nGru"><option value="">Elige una sección</option><option>Consumibles</option><option>Herramientas</option></select></div>
       <div class="row2"><div class="f"><label for="nCod">Código</label><input id="nCod" autocomplete="off"></div><div class="f"><label for="nStock">Stock inicial</label><input id="nStock" type="number" inputmode="numeric" min="0" value="0"></div></div>
       <div class="f"><label for="nDes">Descripción</label><input id="nDes" placeholder="Como aparecerá en vales y reportes" autocomplete="off"></div>
       <button class="btn pri block" id="btnAlta">Dar de alta</button>
@@ -461,7 +474,7 @@ body[data-mod=her] .top{border-top:4px solid var(--blue-2)}
   <button data-v="compras" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 4h2l2.4 11h11L21 7H6"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg>Compras<span class="badge" id="rqBadge" hidden>0</span></button>
 </nav>
 <div id="toast"></div>
-<datalist id="dlObras"></datalist><datalist id="dlResi"></datalist><datalist id="dlResp"></datalist><datalist id="dlMat"></datalist><datalist id="dlCats"></datalist>
+<datalist id="dlObras"></datalist><datalist id="dlResi"></datalist><datalist id="dlResp"></datalist><datalist id="dlMat"></datalist><datalist id="dlMatV"></datalist><datalist id="dlCats"></datalist>
 
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.39.0/lib/msal-browser.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -472,7 +485,7 @@ body[data-mod=her] .top{border-top:4px solid var(--blue-2)}
    Control de Herramienta · Grupo Aztlán
    Base de datos: libro de Excel en OneDrive/SharePoint (Microsoft Graph)
    ========================================================= */
-const APP_VERSION = '3.0.0';
+const APP_VERSION = '3.1.0';
 /* Dentro de un marco (página de SharePoint, Teams, etc.) Microsoft no permite el inicio de sesión por redirección: se usa ventana emergente. */
 const EN_MARCO = (() => { try { return window.self !== window.top; } catch(e){ return true; } })();
 const LINK_NUEVA = () => `<a href="${esc(location.href.split('#')[0])}" target="_blank" rel="noopener">Abrir la app en una ventana nueva</a>`;
@@ -492,7 +505,7 @@ const REP = 'EN REPARACIÓN';   // Ubicación interna: herramienta dañada o inc
 const SCOPES = ['User.Read', 'Files.ReadWrite.All'];
 const T = { vu:'VEH_Unidades', vs:'VEH_Servicios', vg:'VEH_Gastos', vp:'VEH_Planes', vsg:'VEH_Seguros', us:'HER_Usuarios', um:'VEH_Usuarios', rq:'HER_Requerimientos', cf:'HER_Config', mat:'HER_Materiales', obr:'HER_Obras', mov:'HER_Movimientos', mm:'HER_MinMax', aj:'HER_AjustesStock', ev:'HER_Evidencias', va:'HER_Vales' };
 const COLS = {
-  HER_Materiales:['Codigo','Descripcion','Categoria','StockTotal'],
+  HER_Materiales:['Codigo','Descripcion','Categoria','StockTotal','Grupo'],
   HER_Obras:['Obra','Estado'],
   HER_Movimientos:['Fecha','Tipo','Obra','Codigo','Material','Categoria','Cantidad','CantidadNeta','Responsable','Vale','Nota','Origen'],
   HER_MinMax:['Clave','Ambito','Codigo','Material','Minimo','Maximo'],
@@ -595,7 +608,7 @@ function applyPerms(){
   const br=$('#btnRet'); if (br) br.hidden = !can('retorno');
   $$('#segTipo button[data-v=Retorno]').forEach(b=>b.hidden=!can('retorno'));
   $('#segTipo').style.gridTemplateColumns = can('retorno') ? '' : '1fr';
-  ['reparacion','ajuste','alta','obras'].forEach(s=>$$('#ktTabs button[data-s='+s+']').forEach(b=>b.hidden=!can('inventario')));
+  ['reparacion','grupos','ajuste','alta','obras'].forEach(s=>$$('#ktTabs button[data-s='+s+']').forEach(b=>b.hidden=!can('inventario')));
   $$('#cpTabs button[data-s=mm]').forEach(b=>b.hidden=!can('inventario'));
   paintHdr();
 }
@@ -996,16 +1009,38 @@ const saldoEn = (obra, cod) => { const o=OB.find(x=>x.obra===up(obra)); const r=
 const exReal = m => num(m.StockTotal) - (NET.get(String(m.Codigo))||0);   // puede ser negativa si salió más de lo que había
 const enRepar = cod => REPAR.find(r=>String(r.codigo)===String(cod))?.saldo || 0;
 const enTaller = m => Math.max(0, num(m.StockTotal) - (NET.get(String(m.Codigo))||0)); // igual que XAMPP: stock − Σ movimientos (mín. 0)
+/* Secciones del vale. Consumibles y Herramientas salen del catálogo y controlan existencias: manda la columna Grupo y, si está vacía, la categoría.
+   Material es texto libre: queda en el vale, pero no tiene stock ni genera movimientos, faltantes, compras o reparaciones. */
+const GRUPOS_CAT = ['Consumibles','Herramientas'], GRUPOS = [...GRUPOS_CAT,'Material'], SINGR = 'Por clasificar';
+const GRUPO_CAT = {'CONSUMIBLES':'Consumibles','TORNILLERIA':'Consumibles','TORNILLERÍA':'Consumibles','HERRAMIENTA MENOR':'Herramientas','HERRAMIENTA DE CORTE':'Herramientas','HERRAMIENTA PERFORACIÓN':'Herramientas','HERRAMIENTA DE MEDICIÓN':'Herramientas','MAQUINARIA':'Herramientas','ALTURA':'Herramientas','ELECTRICO':'Herramientas'};
+const grupoCat = c => GRUPO_CAT[up(c)] || SINGR;
+const grupoMat = m => GRUPOS_CAT.find(g=>up(g)===up(m?.Grupo)) || grupoCat(m?.Categoria);
+const grupoDe = (cod, cat) => { const m = MAT.get(String(cod)); return m ? grupoMat(m) : grupoCat(cat); };
+const r3 = n => Math.round(n*1000)/1000;
+const claveL = l => l.libre ? 'LIBRE|'+up(l.material)+'|'+(l.unidad||'PZA') : String(l.codigo);   // identifica un renglón dentro del vale
+const grupoLinea = l => l.libre ? 'Material' : GRUPOS_CAT.includes(l.grupo) ? l.grupo : grupoDe(l.codigo, l.cat);
+/* [{g, ls}] en el orden de las secciones, solo las que tienen renglones. i = posición original del renglón. */
+const porGrupo = ls0 => [...GRUPOS, SINGR].map(g=>({g, ls:ls0.map((l,i)=>({l,i})).filter(x=>grupoLinea(x.l)===g)})).filter(x=>x.ls.length);
 const matLabel = m => `${m.Codigo} · ${m.Descripcion}`;
 function pickMat(v){ v=String(v||'').trim(); if(!v) return null; const c=v.split(' · ')[0].trim(); return MAT.get(c) || MATD.get(up(v)) || MATD.get(up(v.split(' · ').slice(1).join(' · '))) || null; }
 
 /* ---------------- Render ---------------- */
-function renderAll(){ applyPerms(); if (typeof renderMt==='function' && !$('#navMt').hidden){ const cur=$$('#navMt button[aria-selected=true]')[0]; if (cur) renderMt(cur.dataset.v); } fillLists(); renderInicio(); renderFaltantes(); renderCompras(); renderCatalogo(); renderReparacion(); renderReq(); renderLines(); renderVales(); renderUsuarios(); if (!$('#v-menu').hidden) renderMenu(); }
+function renderAll(){ applyPerms(); if (typeof renderMt==='function' && !$('#navMt').hidden){ const cur=$$('#navMt button[aria-selected=true]')[0]; if (cur) renderMt(cur.dataset.v); } fillLists(); renderInicio(); renderFaltantes(); renderCompras(); renderCatalogo(); renderReparacion(); renderGrupos(); renderReq(); renderLines(); renderVales(); renderUsuarios(); if (!$('#v-menu').hidden) renderMenu(); }
+let VG = '';   // sección elegida al buscar en el vale; vacío = todas
+function fillMatV(){
+  const L = [...MAT.values()], hay = GRUPOS_CAT.concat(L.some(m=>grupoMat(m)===SINGR) ? SINGR : [], 'Material'); if (!hay.includes(VG)) VG = '';
+  const lib = VG==='Material'; $('#vMatL').textContent = lib ? 'Descripción del material' : 'Artículo'; $('#vUniF').hidden = !lib; lib ? $('#vMat').removeAttribute('list') : $('#vMat').setAttribute('list','dlMatV');
+  $('#vGrupo').innerHTML = ['', ...hay].map(g=>`<button type="button" data-g="${g}" aria-pressed="${g===VG}">${g||'Todos'}</button>`).join('');
+  $$('#vGrupo button').forEach(b=>b.onclick=()=>{ VG=b.dataset.g; $('#vMat').value=''; matHint(); fillMatV(); $('#vMat').focus(); });
+  $('#dlMatV').innerHTML = L.filter(m=>!VG || grupoMat(m)===VG).map(m=>`<option value="${esc(matLabel(m))}">`).join('');
+  $('#vMat').placeholder = lib ? 'Ej. Placa 1/2" A-36, PTR 4x4…' : VG ? 'Busca en '+VG.toLowerCase() : 'Busca por nombre o código';
+}
 function fillLists(){
   $('#dlObras').innerHTML = obraNames().filter(allowedObra).map(n=>`<option value="${esc(n)}">`).join('');
   $('#dlResp').innerHTML = [...new Set(DB[T.mov].rows.map(r=>up(r.Responsable)).filter(Boolean))].sort().map(n=>`<option value="${esc(n)}">`).join('');
   $('#dlResi').innerHTML = $('#dlResp').innerHTML;
   $('#dlMat').innerHTML = [...MAT.values()].map(m=>`<option value="${esc(matLabel(m))}">`).join('');
+  fillMatV();
   $('#dlCats').innerHTML = [...new Set(DB[T.mat].rows.map(r=>r.Categoria).filter(Boolean))].sort().map(c=>`<option value="${esc(c)}">`).join('');
   const fo=$('#fObra'), cur=fo.value; const conF=OB.filter(o=>o.unidades>0 && allowedObra(o.obra));
   fo.innerHTML = conF.map(o=>`<option value="${esc(o.obra)}">${esc(o.obra)} · ${o.unidades}</option>`).join('') + obraNames().filter(n=>allowedObra(n) && !conF.some(o=>o.obra===n)).map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
@@ -1093,7 +1128,7 @@ function renderCatalogo(){
   const q = up($('#kBuscar').value);
   let list = [...MAT.values()].filter(m=>!q || up(m.Descripcion).includes(q) || up(m.Codigo).includes(q)).sort((a,b)=>String(a.Descripcion).localeCompare(String(b.Descripcion)));
   const total=list.length; list=list.slice(0,80);
-  $('#kList').innerHTML = list.map(m=>{ const et=enTaller(m), rp=enRepar(m.Codigo), fo=Math.max(0,(NET.get(String(m.Codigo))||0)-rp), ex=exReal(m); return `<li><div class="main"><div class="t1">${esc(m.Descripcion)}</div><div class="t2"><span class="code">${esc(m.Codigo)}</span> · ${esc(m.Categoria)}</div>${ex<0?`<div class="t2"><span class="pill red">Descuadre: faltan ${-ex}</span> Salió más de lo registrado en stock</div>`:''}</div><div class="num">${et}<small>taller · ${fo} en obra${rp?' · '+rp+' en reparación':''}</small></div></li>`; }).join('') || '<li class="empty">Ningún material coincide.</li>';
+  $('#kList').innerHTML = list.map(m=>{ const et=enTaller(m), rp=enRepar(m.Codigo), fo=Math.max(0,(NET.get(String(m.Codigo))||0)-rp), ex=exReal(m); return `<li><div class="main"><div class="t1">${esc(m.Descripcion)}</div><div class="t2"><span class="code">${esc(m.Codigo)}</span> · ${esc(m.Categoria)} · ${grupoMat(m)}</div>${ex<0?`<div class="t2"><span class="pill red">Descuadre: faltan ${-ex}</span> Salió más de lo registrado en stock</div>`:''}</div><div class="num">${et}<small>taller · ${fo} en obra${rp?' · '+rp+' en reparación':''}</small></div></li>`; }).join('') || '<li class="empty">Ningún material coincide.</li>';
   $('#kN').textContent = total>80 ? `Mostrando 80 de ${total}. Usa la búsqueda.` : `${total} materiales`;
   const pend = new Map(OB.map(o=>[o.obra,o.unidades]));
   $('#oList').innerHTML = DB[T.obr].rows.filter(r=>up(r.Obra)!=='TALLER').sort((a,b)=>(String(a.Estado)==='Cerrada')-(String(b.Estado)==='Cerrada')||String(a.Obra).localeCompare(String(b.Obra))).map(r=>{ const p=pend.get(up(r.Obra))||0, cerr=String(r.Estado)==='Cerrada'; return `<li><div class="main"><div class="t1">${esc(r.Obra)}</div><div class="t2">${p} unidades pendientes ${cerr&&p?'<span class="pill red">Cerrada con pendientes</span>':''}</div></div><button class="btn sm ${cerr?'':'ghost'}" data-o="${esc(r.Obra)}">${cerr?'Reabrir':'Cerrar'}</button></li>`; }).join('');
@@ -1168,9 +1203,16 @@ $('#vBannerX').onclick=()=>{ resetVale(); show('vales'); };
 $$('#segTipo button').forEach(b=>b.onclick=()=>setTipo(b.dataset.v));
 /* Lo dañado o incompleto que regresa no vuelve a estar disponible: pasa a «En reparación». */
 const malEstado = l => ['DAÑADO','INCOMPLETO'].includes(l.estado);
-function matHint(){ const m=pickMat($('#vMat').value), o=$('#vObra').value; $('#matHint').innerHTML = m ? `<span class="code">${esc(m.Codigo)}</span> · en taller ${enTaller(m)}${o?' · en esta obra '+saldoEn(o,m.Codigo):''}` : ''; }
+function matHint(){ if (VG==='Material'){ $('#matHint').textContent = 'Se anota en el vale. No tiene existencias ni se descuenta del stock.'; return; } const m=pickMat($('#vMat').value), o=$('#vObra').value; $('#matHint').innerHTML = m ? `<span class="code">${esc(m.Codigo)}</span> · ${grupoMat(m)} · en taller ${enTaller(m)}${o?' · en esta obra '+saldoEn(o,m.Codigo):''}` : ''; }
 $('#vMat').oninput=matHint; $('#vObra').oninput=()=>{ const r=ls.get('ga_resi',{})[up($('#vObra').value)]; if(r && !$('#vResi').value){ $('#vResi').value=r; renderSigs(); } matHint(); renderLines(); };
+$('#vUni').innerHTML = UNIDADES.map(u=>`<option>${u}</option>`).join('');
 $('#btnAddLine').onclick=()=>{
+  if (VG==='Material'){
+    const d = up($('#vMat').value), q = parseFloat($('#vCant').value); if (!d){ toast('Describe el material.','bad'); return; } if (!(q>0)){ toast('La cantidad debe ser mayor a cero.','bad'); return; }
+    const n = {codigo:'', libre:true, material:d, cat:'MATERIAL', grupo:'Material', cant:q, sol:SURTIR?0:q, unidad:$('#vUni').value, estado:'BUENO'}, ex = LINES.find(l=>claveL(l)===claveL(n) && !malEstado(l));
+    if (ex){ ex.cant += q; if (!SURTIR) ex.sol += q; } else LINES.push(n);
+    $('#vMat').value=''; $('#vCant').value=1; renderLines(); $('#vMat').focus(); return;
+  }
   const m = pickMat($('#vMat').value), q = parseInt($('#vCant').value,10);
   if (!m){ toast('Elige un material del catálogo.','bad'); return; }
   if (!(q>0)){ toast('La cantidad debe ser mayor a cero.','bad'); return; }
@@ -1179,11 +1221,12 @@ $('#btnAddLine').onclick=()=>{
 };
 $('#btnLoadPend').onclick=()=>{ const o=OB.find(x=>x.obra===up($('#vObra').value)); if(!o||!o.falt.length){ toast('Esa obra no tiene faltantes.','bad'); return; } LINES=o.falt.map(r=>({codigo:r.codigo, material:r.material, cat:r.cat, cant:r.saldo, sol:r.saldo, unidad:'PZA', estado:'BUENO'})); renderLines(); toast('Se cargaron '+LINES.length+' renglones. Ajusta lo que realmente regresó.'); };
 function renderLines(){
-  $('#linesN').textContent = LINES.length+' renglón'+(LINES.length===1?'':'es');
+  $('#linesN').textContent = LINES.length+(LINES.length===1?' renglón':' renglones');
   const obra=$('#vObra').value;
-  $('#lines').innerHTML = LINES.map((l,i)=>{ const s=obra?saldoEn(obra,l.codigo):0, over = tipo==='Retorno' && LINES.filter(x=>x.codigo===l.codigo).reduce((t,x)=>t+x.cant,0)>s, mt=MAT.get(String(l.codigo)), falta = tipo==='Salida' && modo==='surtir' && mt && l.cant>enTaller(mt); return `<div class="line"><div><div style="font-weight:600;font-size:14px">${esc(l.material)}</div><div style="font-size:12px;color:var(--ink-3)"><span class="code">${esc(l.codigo)}</span>${obra?` · en obra ${s}`:''} ${over?'<span class="pill red">Regresa más de lo que salió</span>':''}${falta?`<span class="pill red">Solo hay ${enTaller(mt)} en taller</span>`:''}${tipo==='Retorno'&&malEstado(l)?'<span class="pill amber">Pasa a reparación</span>':''}</div><div class="lsel"><select data-u="${i}" aria-label="Unidad">${UNIDADES.map(u=>`<option ${u===(l.unidad||'PZA')?'selected':''}>${u}</option>`).join('')}</select>${tipo==='Retorno'?`<select data-e="${i}" aria-label="Estado de entrega">${ESTADOS.map(x=>`<option ${x===(l.estado||'BUENO')?'selected':''}>${x}</option>`).join('')}</select>${l.cant>1&&!malEstado(l)?`<button type="button" class="btn sm ghost" data-d="${i}">Separar dañada</button>`:''}`:''}</div></div>${tipo==='Salida' && modo==='surtir' ? `<div class="qenv"><small>${SURTIR&&l.prev?'Pendiente':'Solicitado'} ${l.sol??l.cant}</small><input type="number" inputmode="numeric" min="0" value="${l.cant}" data-q="${i}" aria-label="Cantidad enviada"><small>enviado</small></div>` : `<div class="q"><input type="number" inputmode="numeric" min="1" value="${l.cant}" data-c="${i}" aria-label="Cantidad"></div>`}${SURTIR?'<span></span>':`<button class="x" data-i="${i}" aria-label="Quitar">✕</button>`}</div>`; }).join('');
-  $$('#lines input[data-q]').forEach(inp=>inp.onchange=()=>{ const v=Math.max(0, parseInt(inp.value,10)||0); LINES[+inp.dataset.q].cant=v; renderLines(); });
-  $$('#lines input[data-c]').forEach(inp=>inp.onchange=()=>{ const l=LINES[+inp.dataset.c]; l.cant=Math.max(1, parseInt(inp.value,10)||1); l.sol=l.cant; renderLines(); });
+  const fila = (l,i)=>{ const s=obra&&!l.libre?saldoEn(obra,l.codigo):0, over = tipo==='Retorno' && !l.libre && LINES.filter(x=>x.codigo===l.codigo).reduce((t,x)=>t+x.cant,0)>s, mt=MAT.get(String(l.codigo)), falta = tipo==='Salida' && modo==='surtir' && mt && l.cant>enTaller(mt); return `<div class="line"><div><div style="font-weight:600;font-size:14px">${esc(l.material)}</div><div style="font-size:12px;color:var(--ink-3)">${l.libre?'Sin control de existencias':`<span class="code">${esc(l.codigo)}</span>${obra?` · en obra ${s}`:''}`} ${over?'<span class="pill red">Regresa más de lo que salió</span>':''}${falta?`<span class="pill red">Solo hay ${enTaller(mt)} en taller</span>`:''}${tipo==='Retorno'&&!l.libre&&malEstado(l)?'<span class="pill amber">Pasa a reparación</span>':''}</div><div class="lsel"><select data-u="${i}" aria-label="Unidad">${UNIDADES.map(u=>`<option ${u===(l.unidad||'PZA')?'selected':''}>${u}</option>`).join('')}</select>${tipo==='Retorno'?`<select data-e="${i}" aria-label="Estado de entrega">${ESTADOS.map(x=>`<option ${x===(l.estado||'BUENO')?'selected':''}>${x}</option>`).join('')}</select>${!l.libre&&l.cant>1&&!malEstado(l)?`<button type="button" class="btn sm ghost" data-d="${i}">Separar dañada</button>`:''}`:''}</div></div>${tipo==='Salida' && modo==='surtir' ? `<div class="qenv"><small>${SURTIR&&l.prev?'Pendiente':'Solicitado'} ${l.sol??l.cant}</small><input type="number" inputmode="numeric" min="0" value="${l.cant}" data-q="${i}" aria-label="Cantidad enviada"><small>enviado</small></div>` : `<div class="q"><input type="number" inputmode="numeric" min="1" value="${l.cant}" data-c="${i}" aria-label="Cantidad"></div>`}${SURTIR?'<span></span>':`<button class="x" data-i="${i}" aria-label="Quitar">✕</button>`}</div>`; };
+  $('#lines').innerHTML = porGrupo(LINES).map(({g,ls})=>`<div class="gsec"><b>${g}</b><span>${ls.length} ${ls.length===1?'renglón':'renglones'} · ${ls.reduce((s,x)=>s+(tipo==='Salida'&&modo==='sol' ? (x.l.sol??x.l.cant) : x.l.cant),0).toLocaleString('es-MX')} unid.</span></div>`+ls.map(x=>fila(x.l,x.i)).join('')).join('');
+  $$('#lines input[data-q]').forEach(inp=>inp.onchange=()=>{ const l=LINES[+inp.dataset.q]; l.cant=Math.max(0, (l.libre?parseFloat(inp.value):parseInt(inp.value,10))||0); renderLines(); });
+  $$('#lines input[data-c]').forEach(inp=>inp.onchange=()=>{ const l=LINES[+inp.dataset.c]; l.cant = l.libre ? (parseFloat(inp.value)>0?parseFloat(inp.value):1) : Math.max(1, parseInt(inp.value,10)||1); l.sol=l.cant; renderLines(); });
   $$('#lines [data-d]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.d, l=LINES[i], d=LINES.find(x=>x.codigo===l.codigo && x.estado==='DAÑADO'); l.cant--; l.sol=l.cant; if (d){ d.cant++; d.sol=d.cant; } else LINES.splice(i+1,0,{...l, cant:1, sol:1, estado:'DAÑADO'}); renderLines(); });
   $$('#lines .x').forEach(b=>b.onclick=()=>{ LINES.splice(+b.dataset.i,1); renderLines(); });
   $$('#lines select[data-u]').forEach(s=>s.onchange=()=>{ LINES[+s.dataset.u].unidad=s.value; });
@@ -1199,7 +1242,7 @@ $('#vFoto').onchange=async()=>{ const f=$('#vFoto').files[0]; if(!f) return; PHO
 async function faltaStock(lines){
   try { DB[T.mat] = await Store.load(T.mat); DB[T.mov] = await Store.load(T.mov); } catch(e){ if (!esTemporal(e)) throw e; }
   compute();
-  const tot = new Map(); lines.filter(l=>l.cant>0).forEach(l=>tot.set(String(l.codigo), (tot.get(String(l.codigo))||0) + l.cant));
+  const tot = new Map(); lines.filter(l=>l.cant>0 && !l.libre).forEach(l=>tot.set(String(l.codigo), (tot.get(String(l.codigo))||0) + l.cant));
   return [...tot].map(([c,q])=>{ const m=MAT.get(c); return {n: m?m.Descripcion:c, q, hay: m?enTaller(m):0}; }).filter(x=>x.q>x.hay);
 }
 $('#btnSave').onclick=async()=>{
@@ -1217,7 +1260,7 @@ $('#btnSave').onclick=async()=>{
   if (tipo==='Salida' && !sol && !SIGS.RESIDENTE){ toast('Falta la firma del residente.','bad'); needSig(); return; }
   if (tipo==='Retorno' && !SIGS.ENCARGADO && !SIGS.RESIDENTE){ toast('Falta la firma del encargado de obra o del residente.','bad'); needSig(); return; }
   if (!window.jspdf){ toast('No cargó el generador de PDF. Revisa la conexión.','bad'); return; }
-  if (tipo==='Retorno' && LINES.some(l=>LINES.filter(x=>x.codigo===l.codigo).reduce((t,x)=>t+x.cant,0)>saldoEn(obra,l.codigo)) && $('#btnSave').dataset.ok!==folio){ $('#btnSave').dataset.ok=folio; toast('Hay renglones que regresan más de lo que salió. Toca «Guardar» otra vez para confirmar.','bad'); return; }
+  if (tipo==='Retorno' && LINES.some(l=>!l.libre && LINES.filter(x=>x.codigo===l.codigo).reduce((t,x)=>t+x.cant,0)>saldoEn(obra,l.codigo)) && $('#btnSave').dataset.ok!==folio){ $('#btnSave').dataset.ok=folio; toast('Hay renglones que regresan más de lo que salió. Toca «Guardar» otra vez para confirmar.','bad'); return; }
   const b=$('#btnSave'); if (b.disabled) return; b.disabled=true; b.textContent='Guardando…';
   const fin = () => { b.disabled=false; paintModo(); };
   if (tipo==='Salida' && !sol){
@@ -1230,13 +1273,13 @@ $('#btnSave').onclick=async()=>{
   const notaMov = [nota, resi?'Residente: '+resi:'', chofer?'Chofer: '+chofer:''].filter(Boolean).join(' · ');
   const lines = LINES.map(l=>({...l, sol: tipo==='Retorno' ? l.cant : (l.sol ?? l.cant), cant: sol ? 0 : l.cant}));
   // Al surtir una solicitud, el detalle acumula lo entregado antes más lo de ahora.
-  const total = !SURTIR ? lines : (()=>{ const T0 = SURTIR.lines.map(l=>({...l})); for (const l of lines){ const b0 = T0.find(x=>x.codigo===l.codigo); if (b0) b0.cant += l.cant; else T0.push({...l}); } return T0; })();
-  const uSol = total.reduce((s,l)=>s+l.sol,0), uEnv = total.reduce((s,l)=>s+l.cant,0);
+  const total = !SURTIR ? lines : (()=>{ const T0 = SURTIR.lines.map(l=>({...l})); for (const l of lines){ const b0 = l.bi!=null ? T0[l.bi] : T0.find(x=>claveL(x)===claveL(l)); if (b0) b0.cant = r3(b0.cant + l.cant); else T0.push({...l}); } return T0; })();
+  const uSol = r3(total.reduce((s,l)=>s+l.sol,0)), uEnv = r3(total.reduce((s,l)=>s+l.cant,0));
   const estado = sol ? 'Solicitado' : tipo==='Retorno' ? 'Recibido' : (total.every(l=>l.cant>=l.sol) ? 'Surtido completo' : 'Surtido parcial');
-  const detalle = JSON.stringify(total.map(l=>({c:l.codigo, m:l.material, k:l.cat, u:l.unidad||'PZA', s:l.sol, e:l.cant, st:tipo==='Retorno'?(l.estado||'BUENO'):undefined})));
+  const detalle = JSON.stringify(total.map(l=>({c:l.codigo, m:l.material, k:l.cat, g:GRUPOS.includes(grupoLinea(l))?grupoLinea(l):undefined, L:l.libre?1:undefined, u:l.unidad||'PZA', s:l.sol, e:l.cant, st:tipo==='Retorno'?(l.estado||'BUENO'):undefined})));
   const sg = tipo==='Salida' ? 1 : -1;
-  const rows = sol ? [] : lines.filter(l=>l.cant>0).map(l=>({Fecha:F, Tipo:tipo, Obra:obra, Codigo:l.codigo, Material:l.material, Categoria:l.cat, Cantidad:l.cant, CantidadNeta:sg*l.cant, Responsable:resp, Vale:folio, Nota:notaMov, Origen:'App móvil · '+(USER.email||'demo')+' · Ref '+ref}));
-  if (tipo==='Retorno') rows.push(...filasRepar(lines.filter(malEstado), 1, {F, resp, folio, ref, nota:'de '+obra}));
+  const rows = sol ? [] : lines.filter(l=>l.cant>0 && !l.libre).map(l=>({Fecha:F, Tipo:tipo, Obra:obra, Codigo:l.codigo, Material:l.material, Categoria:l.cat, Cantidad:l.cant, CantidadNeta:sg*l.cant, Responsable:resp, Vale:folio, Nota:notaMov, Origen:'App móvil · '+(USER.email||'demo')+' · Ref '+ref}));
+  if (tipo==='Retorno') rows.push(...filasRepar(lines.filter(l=>!l.libre && malEstado(l)), 1, {F, resp, folio, ref, nota:'de '+obra}));
   const v = {tipo, modo: sol?'sol':'surtir', folio, fecha, obra, resp, resi, chofer, nota, estado, lines, sigs:{...SIGS}, user:USER.email||USER.name||'demo', ref:SURTIR};
   if (SURTIR && SURTIR.nEnt) v.nota = [`Entrega ${SURTIR.nEnt+1}: las cantidades solicitadas son lo que faltaba por surtir`, nota].filter(Boolean).join(' · ');
   const pdfBlob = valePdf(v).output('blob'), pdfName = folio+(sol?'-solicitud':SURTIR?'-entrega'+(SURTIR.nEnt+1)+'-'+ref:'')+'.pdf';
@@ -1287,10 +1330,15 @@ function valePdf(v){
   y += info.length*20 + 28;
   const vobo = l => !salida ? '' : esSol ? '' : l.cant<=0 ? 'NO SURTIDO' : l.cant<(l.sol??l.cant) ? 'PARCIAL' : (v.sigs.RESIDENTE||v.historico) ? 'OK' : '';
   const hd = esSol ? [['CANTIDAD SOLICITADA','UNIDAD','ARTÍCULO SOLICITADO','EN TALLER HOY']] : salida ? [['CANTIDAD SOLICITADA','UNIDAD','ARTÍCULO SOLICITADO','CANTIDAD ENVIADA','VoBo OBRA']] : [['CANTIDAD','UNIDAD','ARTÍCULO ENVIADO A TALLER','ESTADO DE ENTREGA']];
-  const body = v.lines.map(l => esSol ? [l.sol??l.cant, l.unidad||'PZA', l.material+'\n'+l.codigo, (()=>{ const m=MAT.get(String(l.codigo)); return m?enTaller(m):''; })()] : salida ? [l.sol??l.cant, l.unidad||'PZA', l.material+'\n'+l.codigo, l.cant, vobo(l)] : [l.cant, l.unidad||'PZA', l.material+'\n'+l.codigo, l.estado||'BUENO']);
-  doc.autoTable({startY:y, margin:{left:M,right:M,top:86,bottom:60}, head:hd, body, didDrawPage:d=>{ if(d.pageNumber>1) head(); },
+  const filaPdf = l => esSol ? [l.sol??l.cant, l.unidad||'PZA', l.material+(l.codigo?'\n'+l.codigo:''), (()=>{ const m=MAT.get(String(l.codigo)); return l.libre?'—':m?enTaller(m):''; })()] : salida ? [l.sol??l.cant, l.unidad||'PZA', l.material+(l.codigo?'\n'+l.codigo:''), l.cant, vobo(l)] : [l.cant, l.unidad||'PZA', l.material+(l.codigo?'\n'+l.codigo:''), l.estado||'BUENO'];
+  const uni = ls => r3(ls.reduce((s,x)=>s+(esSol ? (x.l.sol??x.l.cant) : x.l.cant),0)), body = [], lineaDe = [];   // lineaDe[renglón] = artículo, o null si es título de sección
+  for (const {g,ls} of porGrupo(v.lines)){
+    body.push([{content:`${g.toUpperCase()}  ·  ${ls.length} artículo${ls.length===1?'':'s'}  ·  ${uni(ls)} unidades`, colSpan:hd[0].length, styles:{halign:'left', fontStyle:'bold', fontSize:8.5, fillColor:[221,229,243], textColor:[29,53,102]}}]); lineaDe.push(null);
+    ls.forEach(({l})=>{ body.push(filaPdf(l)); lineaDe.push(l); });
+  }
+  doc.autoTable({startY:y, margin:{left:M,right:M,top:86,bottom:60}, head:hd, body, rowPageBreak:'avoid', didDrawPage:d=>{ if(d.pageNumber>1) head(); },
     styles:{fontSize:9,cellPadding:5,lineColor:[205,211,219],lineWidth:.6,valign:'middle',textColor:[22,32,46]}, headStyles:{fillColor:[39,70,132],textColor:255,fontSize:8,halign:'center'}, alternateRowStyles:{fillColor:[247,248,250]},
-    didParseCell: c => { if (c.section==='body' && salida && !esSol && c.column.index===3){ const l=v.lines[c.row.index]; if (l && l.cant<(l.sol??l.cant)) c.cell.styles.textColor=[192,57,43]; } if (c.section==='body' && c.column.index===4 && /PARCIAL|NO SURTIDO/.test(String(c.cell.raw))) c.cell.styles.textColor=[192,57,43]; },
+    didParseCell: c => { if (c.section==='body' && salida && !esSol && c.column.index===3){ const l=lineaDe[c.row.index]; if (l && l.cant<(l.sol??l.cant)) c.cell.styles.textColor=[192,57,43]; } if (c.section==='body' && c.column.index===4 && /PARCIAL|NO SURTIDO/.test(String(c.cell.raw))) c.cell.styles.textColor=[192,57,43]; },
     columnStyles: esSol ? {0:{halign:'center',cellWidth:72},1:{halign:'center',cellWidth:50},3:{halign:'center',cellWidth:80}} : salida ? {0:{halign:'center',cellWidth:72},1:{halign:'center',cellWidth:50},3:{halign:'center',cellWidth:72,fontStyle:'bold'},4:{halign:'center',cellWidth:58,textColor:[31,122,77],fontStyle:'bold'}} : {0:{halign:'center',cellWidth:62},1:{halign:'center',cellWidth:50},3:{halign:'center',cellWidth:110}} });
   y = doc.lastAutoTable.finalY + 14;
   doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(74,86,104); doc.text(salida && !esSol ? `Total: ${v.lines.length} artículos · solicitado ${v.lines.reduce((s2,l)=>s2+(l.sol??l.cant),0)} · enviado ${v.lines.reduce((s2,l)=>s2+l.cant,0)} unidades` : `Total: ${v.lines.length} artículos · ${v.lines.reduce((s2,l)=>s2+(esSol?(l.sol??l.cant):l.cant),0)} unidades`, M, y); y += 14;
@@ -1321,7 +1369,7 @@ function buildVales(){
   const out = [], known = new Set();
   for (const r of (DB[T.va]?.rows||[])){
     const f = String(r.Folio||''); if (!f) continue; known.add(f);
-    const lines = parseDet(r.Detalle).map(l=>({codigo:l.c||'', material:l.m||'', cat:l.k||'', unidad:l.u||'PZA', sol:num(l.s), cant:num(l.e), estado:l.st||''}));
+    const lines = parseDet(r.Detalle).map(l=>({codigo:l.c||'', material:l.m||'', cat:l.k||'', grupo:l.g||'', libre:!!l.L, unidad:l.u||'PZA', sol:num(l.s), cant:num(l.e), estado:l.st||''}));
     out.push({k:f, folio:f, fecha:toISO(r.Fecha), tipo:r.Tipo||'Salida', estado:r.Estado||'', entregas:parseDet(r.Entregas), obra:up(r.Obra), resp:up(r.Encargado), resi:up(r.Residente), chofer:up(r.Chofer), solicito:r.Solicito||'', fsol:toISO(r.FechaSolicitud), surtio:r.Surtio||'', fsur:toISO(r.FechaSurtido), pdf:r.PDF||'', pdfSol:r.PDFSolicitud||'', nota:r.Nota||'', lines, origen:'app', row:r,
       uSol: lines.length ? lines.reduce((s,l)=>s+l.sol,0) : num(r.UnidadesSolicitadas), uEnv: lines.length ? lines.reduce((s,l)=>s+l.cant,0) : num(r.UnidadesSurtidas)});
   }
@@ -1379,7 +1427,8 @@ function valeToPdfData(v){
 function openVale(k){
   const v = (VALES.length ? VALES : buildVales()).find(x=>x.k===k) || buildVales().find(x=>x.k===k); if (!v) return;
   const sal = v.tipo==='Salida', showSol = sal && v.estado!=='H';
-  const rowsH = v.lines.map(l=>{ const dif = l.sol - l.cant; return `<tr><td>${esc(l.material)}<div class="note">${esc(l.codigo)}${l.estado?' · '+esc(l.estado):''}</div></td>${showSol?`<td>${l.sol}</td>`:''}<td>${v.estado==='Solicitado'?'—':l.cant}</td>${showSol&&v.estado!=='Solicitado'?`<td class="${dif>0?'dif':''}">${dif>0?'-'+dif:'—'}</td>`:''}</tr>`; }).join('');
+  const nCol = 2 + (showSol?1:0) + (showSol&&v.estado!=='Solicitado'?1:0);
+  const rowsH = porGrupo(v.lines).map(({g,ls})=>`<tr class="gr"><td colspan="${nCol}">${g} · ${ls.length}</td></tr>`+ls.map(({l})=>{ const dif = r3(l.sol - l.cant); return `<tr><td>${esc(l.material)}<div class="note">${esc(l.codigo)}${l.estado?' · '+esc(l.estado):''}</div></td>${showSol?`<td>${l.sol}</td>`:''}<td>${v.estado==='Solicitado'?'—':l.cant}</td>${showSol&&v.estado!=='Solicitado'?`<td class="${dif>0?'dif':''}">${dif>0?'-'+dif:'—'}</td>`:''}</tr>`; }).join('')).join('');
   const sh = document.createElement('div'); sh.className='sheet';
   sh.innerHTML = `<div class="in"><h3>${v.estado==='Solicitado'?'Solicitud':'Vale'} ${esc(v.folio)} <span class="pill ${estadoCls(v.estado)}">${esc(estadoTxt(v.estado))}</span></h3>
     <div class="kv"><b>Tipo</b><span>${sal?'Salida a obra (alta)':'Retorno a taller (baja)'}</span><b>Fecha</b><span>${fmtD(v.fecha)}</span><b>Obra</b><span>${esc(v.obra)}</span><b>Encargado</b><span>${esc(v.resp||'—')}</span><b>Residente</b><span>${esc(v.resi||'—')}</span>${v.chofer?`<b>Chofer</b><span>${esc(v.chofer)}</span>`:''}${v.solicito?`<b>Solicitó</b><span>${esc(v.solicito)}${v.fsol?' · '+fmtD(v.fsol):''}</span>`:''}${v.surtio?`<b>Surtió</b><span>${esc(v.surtio)}${v.fsur?' · '+fmtD(v.fsur):''}</span>`:''}${v.nota?`<b>Nota</b><span>${esc(v.nota)}</span>`:''}</div>
@@ -1390,7 +1439,7 @@ function openVale(k){
       ${(v.entregas||[]).slice(0,-1).map((e,i)=>e.pdf?`<button class="btn" data-a="ent" data-i="${i}">PDF entrega ${i+1} · ${fmtD(e.f)} · ${num(e.u)} unid.</button>`:'').join('')}
       ${v.pdfSol?`<button class="btn" data-a="pdfsol">Abrir PDF de la solicitud firmada</button>`:''}
       <button class="btn ${v.pdf?'':'pri'}" data-a="copy">${v.origen==='historico'?'Descargar PDF (reimpresión histórica)':'Descargar copia en PDF'}</button>
-      ${v.row && ['Solicitado','Surtido parcial'].includes(v.estado) && can('surtir')?`<button class="btn red" data-a="surtir">${v.estado==='Solicitado'?'Surtir esta solicitud':'Surtir lo pendiente ('+(v.uSol-v.uEnv)+')'}</button>`:''}${v.estado==='Solicitado' && (can('cancelar') || (USER.email && String(v.solicito).toLowerCase().includes(String(USER.email).toLowerCase())))?`<button class="btn" data-a="cancel">Cancelar solicitud</button>`:''}
+      ${v.row && ['Solicitado','Surtido parcial'].includes(v.estado) && can('surtir')?`<button class="btn red" data-a="surtir">${v.estado==='Solicitado'?'Surtir esta solicitud':'Surtir lo pendiente ('+r3(v.uSol-v.uEnv)+')'}</button>`:''}${v.estado==='Solicitado' && (can('cancelar') || (USER.email && String(v.solicito).toLowerCase().includes(String(USER.email).toLowerCase())))?`<button class="btn" data-a="cancel">Cancelar solicitud</button>`:''}
       <button class="btn ghost" data-a="x">Cerrar</button>
     </div></div>`;
   sh.onclick = async e => { const a = e.target.dataset.a; if (e.target===sh || a==='x'){ sh.remove(); return; }
@@ -1406,7 +1455,7 @@ function startSurtir(v){
   resetVale(); tipo='Salida'; modo='surtir'; $$('#segTipo button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.v==='Salida')); $('#segTipo').classList.remove('ret'); $('#btnLoadPend').hidden=true;
   SURTIR = {folio:v.folio, obra:v.obra, fecha:v.fsol||v.fecha, solicito:v.solicito, nota:v.nota, lines:v.lines, nEnt: v.estado==='Surtido parcial' ? Math.max(1,(v.entregas||[]).length) : 0, antes:{estado:String(v.row.Estado), detalle:String(v.row.Detalle)}};
   $('#vFolio').value = v.folio; $('#vObra').value = v.obra; $('#vResp').value = v.resp; $('#vResi').value = v.resi; $('#vChofer').value = v.chofer||'';
-  LINES = v.lines.filter(l=>l.sol>l.cant).map(l=>{ const m = MAT.get(String(l.codigo)), pend = l.sol-l.cant; return {codigo:l.codigo, material:l.material, cat:l.cat, unidad:l.unidad||'PZA', prev:l.cant, sol:pend, cant:Math.min(pend, m ? enTaller(m) : 0), estado:'BUENO'}; });
+  LINES = v.lines.map((l,bi)=>({...l,bi})).filter(l=>l.sol>l.cant).map(l=>{ const m = MAT.get(String(l.codigo)), pend = r3(l.sol-l.cant); return {bi:l.bi, codigo:l.codigo, material:l.material, cat:l.cat, grupo:l.grupo, libre:l.libre, unidad:l.unidad||'PZA', prev:l.cant, sol:pend, cant: l.libre ? pend : Math.min(pend, m ? enTaller(m) : 0), estado:'BUENO'}; });
   paintModo(); show('vale');
   if (LINES.some(l=>l.cant<l.sol)) toast('Algunos renglones se ajustaron a lo que hay en taller. Revisa las cantidades enviadas.');
 }
@@ -2003,14 +2052,15 @@ async function pdfExpediente(u){ if (!needPdf()) return; const anio = today().sl
 
 /* ---------------- Catálogo: acciones ---------------- */
 function sugerirCodigo(cat){ const cods=DB[T.mat].rows.filter(r=>up(r.Categoria)===up(cat)&&/^[A-Z]+-\d+$/.test(r.Codigo)).map(r=>r.Codigo); if(!cods.length) return ''; const pre=cods[0].split('-')[0]; const n=Math.max(...DB[T.mat].rows.map(r=>String(r.Codigo)).filter(c=>c.startsWith(pre+'-')).map(c=>parseInt(c.split('-')[1],10)||0)); return pre+'-'+String(n+1).padStart(3,'0'); }
-$('#nCat').oninput=()=>{ const s=sugerirCodigo($('#nCat').value); if(s) $('#nCod').value=s; };
+$('#nCat').oninput=()=>{ const s=sugerirCodigo($('#nCat').value); if(s) $('#nCod').value=s; const g=grupoCat($('#nCat').value); $('#nGru').value = g===SINGR ? '' : g; };
 $('#btnAlta').onclick=async()=>{
   const cat=up($('#nCat').value), cod=up($('#nCod').value), des=up($('#nDes').value), st=parseInt($('#nStock').value,10);
-  if(!cat||!cod||!des){ toast('Completa categoría, código y descripción.','bad'); return; }
+  const gru=$('#nGru').value; if(!cat||!cod||!des){ toast('Completa categoría, código y descripción.','bad'); return; }
+  if(!gru){ toast('Elige la sección del vale: consumibles o herramientas.','bad'); return; }
   if(!(st>=0)){ toast('El stock debe ser 0 o mayor.','bad'); return; }
   if(MAT.has(cod)){ toast('El código '+cod+' ya existe.','bad'); return; }
   if(MATD.has(des)){ toast('Ya existe un material con esa descripción.','bad'); return; }
-  try{ await Store.add(T.mat,[{Codigo:cod, Descripcion:des, Categoria:cat, StockTotal:st}]); await Store.add(T.aj,[{Fecha:toSerial(today()), Codigo:cod, Material:des, StockAnterior:0, StockNuevo:st, Motivo:'Alta de material', Usuario:quienSoy()}]); ['#nDes','#nCod'].forEach(s=>$(s).value=''); $('#nStock').value=0; await reload(); toast('Material '+cod+' dado de alta.','ok'); }
+  try{ await Store.add(T.mat,[{Codigo:cod, Descripcion:des, Categoria:cat, StockTotal:st, Grupo:gru}]); await Store.add(T.aj,[{Fecha:toSerial(today()), Codigo:cod, Material:des, StockAnterior:0, StockNuevo:st, Motivo:'Alta de material', Usuario:quienSoy()}]); ['#nDes','#nCod'].forEach(s=>$(s).value='');  $('#nStock').value=0; await reload(); toast('Material '+cod+' dado de alta.','ok'); }
   catch(e){ toast('No se guardó: '+e.message,'bad'); }
 };
 $('#aMat').oninput=()=>{ const m=pickMat($('#aMat').value); $('#aAct').innerHTML = m?`Stock total ${num(m.StockTotal)} · en taller ${enTaller(m)} · <span class="code">${esc(m.Codigo)}</span>`:''; };
@@ -2029,6 +2079,21 @@ $('#btnObra').onclick=async()=>{ const n=up($('#oNom').value); if(!n){ toast('Es
    «En reparación» se lleva como una ubicación más dentro de HER_Movimientos, así la fórmula stock − Σ movimientos no cambia. */
 const quienSoy = () => (USER.name?up(USER.name):'demo') + (USER.email?' · '+USER.email:'');
 const filasRepar = (ls0, sg, o) => ls0.map(l=>({Fecha:o.F, Tipo:sg>0?'Salida':'Retorno', Obra:REP, Codigo:l.codigo, Material:l.material, Categoria:l.cat, Cantidad:l.cant, CantidadNeta:sg*l.cant, Responsable:o.resp, Vale:o.folio, Nota:[l.estado, o.nota].filter(Boolean).join(' · '), Origen:'App móvil · '+(USER.email||'demo')+' · Ref '+o.ref}));
+function renderGrupos(){
+  if (!can('inventario')) return;
+  const all = [...MAT.values()], n = g => all.filter(m=>grupoMat(m)===g).length, f = $('#gFil'), c = $('#gCat'), fv = f.value, cv = c.value;
+  f.innerHTML = '<option value="">Todas las secciones</option>' + [...GRUPOS_CAT, SINGR].map(g=>`<option value="${g}">${g} (${n(g)})</option>`).join(''); f.value = fv;
+  c.innerHTML = '<option value="">Todas las categorías</option>' + [...new Set(all.map(m=>up(m.Categoria)).filter(Boolean))].sort().map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join(''); c.value = cv;
+  const q = up($('#gBuscar').value), L = all.filter(m=>(!f.value || grupoMat(m)===f.value) && (!c.value || up(m.Categoria)===c.value) && (!q || up(m.Descripcion).includes(q) || up(m.Codigo).includes(q))).sort((a,b)=>(grupoMat(b)===SINGR)-(grupoMat(a)===SINGR) || String(a.Descripcion).localeCompare(String(b.Descripcion)));
+  $('#gList').innerHTML = L.slice(0,60).map(m=>{ const g=grupoMat(m); return `<li><div class="main"><div class="t1">${esc(m.Descripcion)}</div><div class="t2"><span class="code">${esc(m.Codigo)}</span> · ${esc(m.Categoria)}${g===SINGR?' <span class="pill red">Por clasificar</span>':''}</div></div><select data-g="${esc(m.Codigo)}" aria-label="Sección" style="padding:7px 6px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:14px">${(g===SINGR?[SINGR]:[]).concat(GRUPOS_CAT).map(x=>`<option ${x===g?'selected':''}>${x}</option>`).join('')}</select></li>`; }).join('') || '<li class="empty">Ningún artículo coincide.</li>';
+  $('#gN').textContent = L.length>60 ? `Mostrando 60 de ${L.length}. Usa la búsqueda o los filtros.` : `${L.length} artículos`;
+  $$('#gList select').forEach(s=>s.onchange=async()=>{ const g=s.value; if (!GRUPOS_CAT.includes(g)) return; s.disabled=true;
+    try { DB[T.mat] = await Store.load(T.mat); compute(); const m = MAT.get(s.dataset.g); if (!m) throw new Error('el artículo ya no está en el catálogo'); if (!DB[T.mat].headers.includes('Grupo')) throw new Error('falta la columna Grupo en la tabla HER_Materiales');
+      await Store.patch(T.mat, m, {Grupo:g}); m.Grupo = g; toast(m.Descripcion+': '+g,'ok'); }
+    catch(e){ toast('No se guardó: '+e.message,'bad'); }
+    renderGrupos(); fillMatV(); renderLines(); renderCatalogo(); });
+}
+$('#gFil').onchange = $('#gCat').onchange = $('#gBuscar').oninput = renderGrupos;
 function renderReparacion(){
   $('#rpaN').textContent = REPAR.length ? REPAR.reduce((s,r)=>s+r.saldo,0)+' unidades' : '';
   $('#rpaList').innerHTML = REPAR.map(r=>`<li><div class="main"><div class="t1">${esc(r.material)}</div><div class="t2"><span class="code">${esc(r.codigo)}</span> · desde ${fmtD(r.ultima)}</div><div class="actions" style="margin-top:8px"><button class="btn sm" data-r="${esc(r.codigo)}">Ya se reparó</button>${can('baja')?`<button class="btn sm ghost" data-b="${esc(r.codigo)}">Baja definitiva</button>`:''}</div></div><div class="num">${r.saldo}<small>unidades</small></div></li>`).join('') || '<li class="empty">No hay herramienta en reparación.</li>';

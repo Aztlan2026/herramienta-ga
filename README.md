@@ -7,6 +7,11 @@ Aplicación móvil con dos módulos independientes. Inicio de sesión con Micros
 
 Cada módulo tiene su menú y su lista de usuarios (`HER_Usuarios` y `VEH_Usuarios`). Vínculos directos: `index.html?modulo=herramientas` e `index.html?modulo=mantenimiento`.
 
+## Versión 3.1.0
+- El vale se divide en Consumibles, Herramientas y Material al capturarlo, consultarlo e imprimirlo.
+- Material es texto libre: queda en el vale, sin existencias ni movimientos de stock.
+- Catálogo > Clasificación define si un artículo es consumible o herramienta (columna `Grupo` de `HER_Materiales`, se crea al primer acceso). La tornillería del catálogo aparece como consumible y conserva sus existencias.
+
 ## Versión 3.0.0
 - Un vale interrumpido por falla de conexión ya no se duplica al reenviarse.
 - Una solicitud no puede surtirse dos veces; los surtidos parciales se completan desde el mismo vale.
