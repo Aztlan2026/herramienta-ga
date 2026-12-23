@@ -1,5 +1,18 @@
-# Control de Herramienta · Grupo Aztlán
+# Herramientas y Mantenimiento · Grupo Aztlán
 
-App móvil para vales firmados de alta y baja de herramienta, faltantes por obra, compras y catálogo. Inicio de sesión con Microsoft 365.
+Aplicación móvil con dos módulos independientes. Inicio de sesión con Microsoft 365; los datos se guardan en un libro de Excel en SharePoint.
 
-Versión 1.1.0: firma del residente en pantalla y PDF del vale conforme a los formatos ALTA / BAJA, guardado en la carpeta "Vales firmados".
+- **Herramientas:** vales firmados de alta y baja, surtido por entregas, faltantes por obra, reparación y bajas definitivas, requerimientos a Compras y catálogo.
+- **Mantenimiento:** unidades, servicios, preventivos, combustible, gastos y reportes de falla.
+
+Cada módulo tiene su menú y su lista de usuarios (`HER_Usuarios` y `VEH_Usuarios`). Vínculos directos: `index.html?modulo=herramientas` e `index.html?modulo=mantenimiento`.
+
+## Versión 3.0.0
+- Un vale interrumpido por falla de conexión ya no se duplica al reenviarse.
+- Una solicitud no puede surtirse dos veces; los surtidos parciales se completan desde el mismo vale.
+- No se permiten salidas mayores a la existencia en taller.
+- La herramienta dañada o incompleta pasa a «En reparación»; la baja definitiva la autoriza el administrador.
+- Requerimientos a Compras con alerta en la aplicación y correo (Microsoft Graph, `Mail.Send`).
+- Al primer acceso se crean en el libro las tablas `VEH_Usuarios`, `HER_Requerimientos` y `HER_Config`, y las columnas `Entregas` y `Usuario`. Respalde el libro antes de publicar.
+
+Los permisos por rol se validan en la aplicación. La protección de los datos depende de los permisos del archivo en SharePoint.

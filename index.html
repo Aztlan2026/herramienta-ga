@@ -189,13 +189,19 @@ nav.tabs button.cta[aria-selected="true"]{color:var(--red)}
 .lsel select{border:1px solid #CBD2DC;border-radius:8px;padding:5px 6px;font-size:14px;background:#fff}
 .done-ic{width:56px;height:56px;border-radius:50%;background:var(--green-soft);color:var(--green);display:grid;place-items:center;margin:0 auto 10px}
 @media (min-width:760px){main{padding-top:22px}.kpis{grid-template-columns:repeat(4,1fr)}}
+.line .q input{width:62px;padding:7px 6px;border:1px solid var(--line);border-radius:8px;text-align:right;font-weight:700;font-size:15px}
+.sheet .actions>*{min-width:0;max-width:100%}
+.lsel .btn.sm{padding:4px 8px;font-size:12.5px}
+nav.tabs .badge{position:absolute;top:3px;right:16%;background:var(--red);color:#fff;font-size:10px;font-weight:700;border-radius:9px;min-width:17px;height:17px;display:grid;place-items:center;padding:0 4px}
+body[data-mod=mt] .top{border-top:4px solid var(--red)}
+body[data-mod=her] .top{border-top:4px solid var(--blue-2)}
 </style>
 </head>
 <body>
 
 <header class="top">
   <div class="mark" id="btnHome" role="button" tabindex="0" aria-label="Menú principal" style="cursor:pointer"><img data-logo alt="Grupo Aztlán"></div>
-  <div class="tt"><b>Grupo Aztlán</b><span id="hdrSub">Control de herramienta por obra</span></div>
+  <div class="tt"><b id="hdrTit">Grupo Aztlán</b><span id="hdrSub">Control de herramienta por obra</span></div>
   <button class="iconbtn" id="btnSync" aria-label="Actualizar datos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span class="badge" id="qBadge" hidden>0</span></button>
   <button class="iconbtn" id="btnMenu" aria-label="Configuración"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="19" r="1.4"/></svg></button>
 </header>
@@ -204,7 +210,7 @@ nav.tabs button.cta[aria-selected="true"]{color:var(--red)}
 <main>
   <!-- CONFIGURACIÓN -->
   <section id="v-setup" class="setup" hidden>
-    <div class="hero"><div class="hlogo"><img data-logo alt="Grupo Aztlán"></div><h1>Control de herramienta</h1><p>Vales de salida y retorno, faltantes por obra, compras y catálogo. Entra con tu cuenta de Microsoft 365 de Grupo Aztlán.</p></div>
+    <div class="hero"><div class="hlogo"><img data-logo alt="Grupo Aztlán"></div><h1>Herramientas y mantenimiento</h1><p>Vales de herramienta y mantenimiento de unidades. Entra con tu cuenta de Microsoft 365 de Grupo Aztlán.</p></div>
     <div class="card">
       <h3>Conexión con Microsoft 365</h3>
       <div class="f"><label for="cfgClient">Id. de aplicación (cliente)</label><input id="cfgClient" placeholder="00000000-0000-0000-0000-000000000000" autocomplete="off"></div>
@@ -225,6 +231,7 @@ nav.tabs button.cta[aria-selected="true"]{color:var(--red)}
   <section id="v-inicio" hidden>
     <h2 class="vt" id="hola">Resumen</h2><p class="vs" id="holaSub"></p>
     <div class="kpis" id="kpis"></div>
+    <div class="card" id="rqAviso" hidden><h3>Requerimientos por atender <small id="rqAvisoN"></small></h3><ul class="list" id="rqAvisoL"></ul></div>
     <div class="card"><h3>Obras con herramienta pendiente <small id="obrasN"></small></h3><ul class="list" id="obrasList"></ul></div>
     <div class="card"><h3>Últimos vales</h3><ul class="list" id="movsList"></ul><div class="actions" style="margin-top:10px"><button class="btn ghost" type="button" id="btnVerVales">Ver todos los vales</button><button class="btn ghost" type="button" id="btnVerCat">Catálogo y stock</button></div></div>
   </section>
@@ -275,7 +282,7 @@ nav.tabs button.cta[aria-selected="true"]{color:var(--red)}
   <section id="v-menu" hidden>
     <h2 class="vt" id="mnHola">Bienvenido</h2><p class="vs">Elige el módulo con el que vas a trabajar.</p>
     <div class="launch">
-      <button class="tile" id="tileHer" type="button"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg></div><div><b>Altas / Bajas (Herramienta y Equipo)</b><span>Control de herramienta: vales, solicitudes, faltantes, compras y catálogo.</span><div class="bd" id="tileHerBd"></div></div></button>
+      <button class="tile" id="tileHer" type="button"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg></div><div><b>Herramientas</b><span>Altas y bajas de herramienta y equipo: vales, solicitudes, faltantes, compras y catálogo.</span><div class="bd" id="tileHerBd"></div></div></button>
       <button class="tile mt" id="tileMt" type="button"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16V7a1 1 0 0 1 1-1h10v10"/><path d="M14 9h4l3 3v4h-7"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg></div><div><b>Mantenimiento</b><span>Vehículos y equipo pesado: servicios, preventivos, combustible y gastos por unidad.</span><div class="bd" id="tileMtBd"></div></div></button>
     </div>
   </section>
@@ -344,14 +351,14 @@ nav.tabs button.cta[aria-selected="true"]{color:var(--red)}
 
   <!-- SIN ACCESO -->
   <section id="v-noacc" class="setup" hidden>
-    <div class="hero"><div class="hlogo"><img data-logo alt="Grupo Aztlán"></div><h1>Cuenta sin permisos</h1><p>Tu cuenta todavía no está dada de alta en Control de Herramienta.</p></div>
-    <div class="card"><h3>Solicita acceso</h3><p class="note" style="margin:0 0 10px">Pide al administrador que te agregue en <b>Usuarios y permisos</b> con este correo:</p><p style="font-weight:700;font-size:16px;margin:0 0 14px" id="naMail"></p>
+    <div class="hero"><div class="hlogo"><img data-logo alt="Grupo Aztlán"></div><h1>Cuenta sin permisos</h1><p>Tu cuenta todavía no está dada de alta en Herramientas ni en Mantenimiento.</p></div>
+    <div class="card"><h3>Solicita acceso</h3><p class="note" style="margin:0 0 10px">Pide al administrador que te agregue en <b>Usuarios de Herramientas</b> o <b>Usuarios de Mantenimiento</b> con este correo:</p><p style="font-weight:700;font-size:16px;margin:0 0 14px" id="naMail"></p>
       <div class="actions" style="flex-direction:column"><button class="btn pri" id="naRetry" type="button">Ya me dieron acceso · reintentar</button><button class="btn ghost" id="naOut" type="button">Cerrar sesión</button></div></div>
   </section>
 
   <!-- USUARIOS -->
   <section id="v-usuarios" hidden>
-    <h2 class="vt">Usuarios y permisos</h2><p class="vs">Define quién puede enviar requerimientos, surtir, mover inventario o solo consultar.</p>
+    <h2 class="vt" id="uTit">Usuarios</h2><p class="vs" id="uSubt"></p>
     <div class="card"><h3>Roles</h3><ul class="list" id="uRoles"></ul></div>
     <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="uBuscar" placeholder="Buscar por nombre o correo"></div>
     <div class="card"><h3>Usuarios <small id="uN"></small></h3><ul class="list" id="uList"></ul><div class="actions" style="margin-top:10px"><button class="btn pri" id="uAdd" type="button">Agregar usuario</button></div></div>
@@ -385,11 +392,15 @@ nav.tabs button.cta[aria-selected="true"]{color:var(--red)}
   <!-- COMPRAS -->
   <section id="v-compras" hidden>
     <h2 class="vt">Compras</h2><p class="vs" id="cpSub">Calculado con los mínimos y máximos del taller y de cada obra.</p>
-    <div class="subtabs" id="cpTabs"><button data-s="comprar" aria-selected="true">Por comprar</button><button data-s="surtir" aria-selected="false">Surtir a obras</button><button data-s="mm" aria-selected="false">Mínimos y máximos</button></div>
+    <div class="subtabs" id="cpTabs"><button data-s="comprar" aria-selected="true">Por comprar</button><button data-s="req" aria-selected="false">Requerimientos</button><button data-s="surtir" aria-selected="false">Surtir a obras</button><button data-s="mm" aria-selected="false">Mínimos y máximos</button></div>
     <div id="cp-comprar">
       <div class="kpis" id="cpKpis"></div>
       <div class="card"><ul class="list" id="cpList"></ul></div>
-      <button class="btn pri block" id="btnPdfC">Requisición en PDF</button>
+      <div class="actions" style="flex-direction:column"><button class="btn red" id="btnReqAuto" type="button">Solicitar a Compras lo que falta</button><button class="btn pri" id="btnPdfC">Requisición en PDF</button></div>
+    </div>
+    <div id="cp-req" hidden>
+      <div class="card"><h3>Requerimientos <small id="rqN"></small></h3><ul class="list" id="rqList"></ul><div class="actions" style="margin-top:10px"><button class="btn red" id="btnReqNew" type="button">Nuevo requerimiento</button></div></div>
+      <p class="note" id="rqPara"></p>
     </div>
     <div id="cp-surtir" hidden>
       <div class="card"><h3>Enviar desde taller</h3><ul class="list" id="spList"></ul></div>
@@ -405,15 +416,19 @@ nav.tabs button.cta[aria-selected="true"]{color:var(--red)}
   <!-- CATÁLOGO -->
   <section id="v-catalogo" hidden>
     <h2 class="vt">Catálogo y stock</h2><p class="vs">Materiales, existencias y obras.</p>
-    <div class="subtabs" id="ktTabs"><button data-s="buscar" aria-selected="true">Existencias</button><button data-s="ajuste" aria-selected="false">Ajuste de stock</button><button data-s="alta" aria-selected="false">Alta de material</button><button data-s="obras" aria-selected="false">Obras</button></div>
+    <div class="subtabs" id="ktTabs"><button data-s="buscar" aria-selected="true">Existencias</button><button data-s="reparacion" aria-selected="false">En reparación</button><button data-s="ajuste" aria-selected="false">Ajuste de stock</button><button data-s="alta" aria-selected="false">Alta de material</button><button data-s="obras" aria-selected="false">Obras</button></div>
     <div id="kt-buscar">
       <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="kBuscar" placeholder="Buscar material o código"></div>
       <div class="card"><ul class="list" id="kList"></ul><p class="note" id="kN" style="margin:8px 0 0"></p></div>
     </div>
+    <div id="kt-reparacion" hidden>
+      <div class="card"><h3>En reparación <small id="rpaN"></small></h3><p class="note" style="margin:-4px 0 10px">Herramienta dañada o incompleta. No cuenta como disponible en taller.</p><ul class="list" id="rpaList"></ul></div>
+      <button class="btn block" id="btnRepar" type="button">Enviar a reparación desde taller</button>
+    </div>
     <div id="kt-ajuste" hidden><div class="card">
       <div class="f"><label for="aMat">Material</label><input id="aMat" list="dlMat" placeholder="Busca por nombre o código" autocomplete="off"></div>
       <p class="hint" id="aAct"></p>
-      <div class="f"><label for="aTipo">Movimiento</label><select id="aTipo"><option value="sumar">Sumar · compra o llegada</option><option value="restar">Restar · baja, daño o pérdida</option><option value="fijar">Fijar total · conteo físico</option></select></div>
+      <div class="f"><label for="aTipo">Movimiento</label><select id="aTipo"><option value="sumar">Sumar · compra o llegada</option><option value="restar">Restar · corrección de inventario</option><option value="fijar">Fijar total · conteo físico</option></select></div>
       <div class="row2"><div class="f"><label for="aCant">Cantidad</label><input id="aCant" type="number" inputmode="numeric" min="0"></div><div class="f"><label for="aMot">Motivo</label><input id="aMot" placeholder="Factura, baja…"></div></div>
       <button class="btn pri block" id="btnAjuste">Guardar ajuste</button>
     </div></div>
@@ -443,7 +458,7 @@ nav.tabs button.cta[aria-selected="true"]{color:var(--red)}
   <button data-v="vales" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>Vales</button>
   <button data-v="vale" class="cta" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Vale</button>
   <button data-v="faltantes" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M9 4h6v3H9z"/><path d="M15 5h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h3"/><path d="M9 12h6M9 16h4"/></svg>Faltantes</button>
-  <button data-v="compras" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 4h2l2.4 11h11L21 7H6"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg>Compras</button>
+  <button data-v="compras" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 4h2l2.4 11h11L21 7H6"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg>Compras<span class="badge" id="rqBadge" hidden>0</span></button>
 </nav>
 <div id="toast"></div>
 <datalist id="dlObras"></datalist><datalist id="dlResi"></datalist><datalist id="dlResp"></datalist><datalist id="dlMat"></datalist><datalist id="dlCats"></datalist>
@@ -457,7 +472,7 @@ nav.tabs button.cta[aria-selected="true"]{color:var(--red)}
    Control de Herramienta · Grupo Aztlán
    Base de datos: libro de Excel en OneDrive/SharePoint (Microsoft Graph)
    ========================================================= */
-const APP_VERSION = '2.4.0';
+const APP_VERSION = '3.0.0';
 /* Dentro de un marco (página de SharePoint, Teams, etc.) Microsoft no permite el inicio de sesión por redirección: se usa ventana emergente. */
 const EN_MARCO = (() => { try { return window.self !== window.top; } catch(e){ return true; } })();
 const LINK_NUEVA = () => `<a href="${esc(location.href.split('#')[0])}" target="_blank" rel="noopener">Abrir la app en una ventana nueva</a>`;
@@ -473,14 +488,15 @@ const PRESET = {
   correoFallas: ['produccion@grupoaztlan.com.mx']   // Correos que reciben automáticamente cada reporte de falla en PDF (Producción)
 };
 const TALLER = 'TALLER (GENERAL)';
+const REP = 'EN REPARACIÓN';   // Ubicación interna: herramienta dañada o incompleta que no está disponible en taller
 const SCOPES = ['User.Read', 'Files.ReadWrite.All'];
-const T = { vu:'VEH_Unidades', vs:'VEH_Servicios', vg:'VEH_Gastos', vp:'VEH_Planes', vsg:'VEH_Seguros', us:'HER_Usuarios', mat:'HER_Materiales', obr:'HER_Obras', mov:'HER_Movimientos', mm:'HER_MinMax', aj:'HER_AjustesStock', ev:'HER_Evidencias', va:'HER_Vales' };
+const T = { vu:'VEH_Unidades', vs:'VEH_Servicios', vg:'VEH_Gastos', vp:'VEH_Planes', vsg:'VEH_Seguros', us:'HER_Usuarios', um:'VEH_Usuarios', rq:'HER_Requerimientos', cf:'HER_Config', mat:'HER_Materiales', obr:'HER_Obras', mov:'HER_Movimientos', mm:'HER_MinMax', aj:'HER_AjustesStock', ev:'HER_Evidencias', va:'HER_Vales' };
 const COLS = {
   HER_Materiales:['Codigo','Descripcion','Categoria','StockTotal'],
   HER_Obras:['Obra','Estado'],
   HER_Movimientos:['Fecha','Tipo','Obra','Codigo','Material','Categoria','Cantidad','CantidadNeta','Responsable','Vale','Nota','Origen'],
   HER_MinMax:['Clave','Ambito','Codigo','Material','Minimo','Maximo'],
-  HER_AjustesStock:['Fecha','Codigo','Material','StockAnterior','StockNuevo','Motivo'],
+  HER_AjustesStock:['Fecha','Codigo','Material','StockAnterior','StockNuevo','Motivo','Usuario'],
   HER_Evidencias:['Fecha','Obra','Tipo','Vale','Nota','NombreArchivo','TipoContenido','URL'],
   VEH_Unidades:['Unidad','Tipo','Marca','Modelo','Anio','Placas','Serie','Medidor','Lectura','FechaLectura','Responsable','Estado','VenceSeguro','VenceVerificacion','VenceTenencia','Nota'],
   VEH_Servicios:['Folio','Unidad','Tipo','Concepto','Estatus','FechaReporte','Reporto','FechaProgramada','FechaInicio','FechaTermino','Lectura','Proveedor','CostoManoObra','CostoRefacciones','CostoTotal','Factura','Responsable','Nota','Evidencia'],
@@ -488,9 +504,12 @@ const COLS = {
   VEH_Planes:['Clave','Unidad','Concepto','CadaLectura','CadaMeses','Activo'],
   VEH_Seguros:['Clave','Unidad','Aseguradora','Poliza','Cobertura','Inicio','Fin','Costo','PDF','Registro','Nota','Aviso'],
   HER_Usuarios:['Correo','Nombre','Rol','Obras','Activo','Alta','ModificadoPor','RolMant'],
-  HER_Vales:['Folio','Fecha','Tipo','Estado','Obra','Encargado','Residente','Chofer','Solicito','FechaSolicitud','Surtio','FechaSurtido','Renglones','UnidadesSolicitadas','UnidadesSurtidas','PDFSolicitud','PDF','Nota','Detalle']
+  HER_Vales:['Folio','Fecha','Tipo','Estado','Obra','Encargado','Residente','Chofer','Solicito','FechaSolicitud','Surtio','FechaSurtido','Renglones','UnidadesSolicitadas','UnidadesSurtidas','PDFSolicitud','PDF','Nota','Detalle','Entregas'],
+  HER_Requerimientos:['Folio','Fecha','Estado','Obra','Solicito','Correo','Renglones','Unidades','Nota','Detalle','Aviso','Atendio','FechaAtencion','NotaCompras'],
+  HER_Config:['Clave','Valor','ModificadoPor'],
+  VEH_Usuarios:['Correo','Nombre','Rol','Activo','Alta','ModificadoPor']
 };
-const KEYCOL = { HER_Materiales:'Codigo', HER_Obras:'Obra', HER_MinMax:'Clave', HER_Vales:'Folio', HER_Usuarios:'Correo', VEH_Unidades:'Unidad', VEH_Servicios:'Folio', VEH_Gastos:'Folio', VEH_Planes:'Clave', VEH_Seguros:'Clave' };
+const KEYCOL = { HER_Materiales:'Codigo', HER_Obras:'Obra', HER_MinMax:'Clave', HER_Vales:'Folio', HER_Usuarios:'Correo', VEH_Usuarios:'Correo', HER_Requerimientos:'Folio', HER_Config:'Clave', VEH_Unidades:'Unidad', VEH_Servicios:'Folio', VEH_Gastos:'Folio', VEH_Planes:'Clave', VEH_Seguros:'Clave' };
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -516,15 +535,16 @@ function setStatus(txt, state){ $('#status').textContent=txt; $('#dot').classNam
 /* ---------------- Usuarios, roles y permisos ---------------- */
 /* Cada usuario tiene un rol en Herramientas (columna Rol) y otro en Mantenimiento (columna RolMant). Los permisos se suman. */
 const ROL_HER = {
-  'Administrador': {caps:['ver','solicitar','surtir','retorno','inventario','cancelar','compras','usuarios'], cls:'red', desc:'Todo en Herramientas, incluida la administración de usuarios y permisos de ambos apartados.'},
-  'Almacén': {caps:['ver','solicitar','surtir','retorno','inventario','cancelar','compras'], cls:'blue', desc:'Revisa existencias, hace requerimientos (solicitudes y requisición de compra), surte solicitudes, registra salidas y retornos, ajusta existencias, da de alta materiales y obras, y define mínimos y máximos.'},
+  'Administrador': {caps:['ver','solicitar','surtir','retorno','inventario','cancelar','compras','requerir','atender','baja','usuarios'], cls:'red', desc:'Todo en Herramientas: autoriza bajas definitivas y administra los usuarios de este módulo.'},
+  'Almacén': {caps:['ver','solicitar','surtir','retorno','inventario','cancelar','compras','requerir'], cls:'blue', desc:'Revisa existencias, hace requerimientos (solicitudes y requisición de compra), surte solicitudes, registra salidas y retornos, ajusta existencias, da de alta materiales y obras, y define mínimos y máximos.'},
   'Solicitante': {caps:['ver','solicitar'], cls:'amber', desc:'Residente, encargado o jefe de taller. Envía requerimientos de sus obras o talleres, consulta sus vales y faltantes y cancela sus propias solicitudes pendientes.'},
-  'Compras': {caps:['ver','compras'], cls:'green', desc:'Consulta existencias y genera la requisición de compra.'},
+  'Compras': {caps:['ver','compras','atender'], cls:'green', desc:'Consulta existencias, recibe por correo los requerimientos de compra, los atiende y genera la requisición.'},
   'Consulta': {caps:['ver'], cls:'gray', desc:'Solo consulta y descarga de PDF. No puede capturar ni modificar.'},
   'Sin acceso': {caps:[], cls:'gray', desc:'No entra al apartado Herramientas.'}
 };
 const ROL_MT = {
-  'Mantenimiento': {caps:['veh_ver','veh_reg','veh_admin','veh_rep','veh_comb'], cls:'red', desc:'Da servicios, actualiza unidades, preventivos, combustible, gastos, pólizas de seguro (PDF) y reportes.'},
+  'Administrador': {caps:['veh_ver','veh_reg','veh_admin','veh_rep','veh_comb','veh_usuarios'], cls:'red', desc:'Todo en Mantenimiento, incluida la administración de los usuarios de este módulo.'},
+  'Mantenimiento': {caps:['veh_ver','veh_reg','veh_admin','veh_rep','veh_comb'], cls:'blue', desc:'Da servicios, actualiza unidades, preventivos, combustible, gastos, pólizas de seguro (PDF) y reportes.'},
   'Operador': {caps:['veh_rep','veh_comb'], cls:'amber', desc:'Chofer u operador: reporta fallas o servicios y registra cargas de combustible de las unidades.'},
   'Consulta': {caps:['veh_ver'], cls:'gray', desc:'Solo consulta unidades, servicios, gastos y reportes.'},
   'Sin acceso': {caps:[], cls:'gray', desc:'No entra al apartado Mantenimiento.'}
@@ -535,23 +555,34 @@ const LEGACY_MT = {'Administrador':'Mantenimiento','Almacén':'Mantenimiento','S
 const rolHerDe = r => { const v = String(r?.Rol||'').trim(); return ROL_HER[v] ? v : (LEGACY_HER[v] || 'Consulta'); };
 const rolMtDe = r => { const m = String(r?.RolMant||'').trim(); if (ROL_MT[m]) return m; return LEGACY_MT[String(r?.Rol||'').trim()] || 'Sin acceso'; };
 const rolTxt = (h, m) => [h!=='Sin acceso' ? 'Herramientas: '+h : '', m!=='Sin acceso' ? 'Mantenimiento: '+m : ''].filter(Boolean).join(' · ') || 'Sin acceso';
-const WRITE = { HER_Usuarios:['usuarios'], HER_Materiales:['inventario'], HER_AjustesStock:['inventario'], HER_MinMax:['inventario'], HER_Obras:['inventario'], HER_Movimientos:['surtir','retorno'], HER_Vales:['solicitar','surtir','retorno','cancelar'], HER_Evidencias:['solicitar','surtir','retorno'], VEH_Unidades:['veh_admin','veh_reg','veh_rep','veh_comb'], VEH_Servicios:['veh_reg','veh_rep'], VEH_Gastos:['veh_reg','veh_comb'], VEH_Planes:['veh_admin'], VEH_Seguros:['veh_admin','veh_reg'] };
+const WRITE = { HER_Usuarios:['usuarios'], VEH_Usuarios:['veh_usuarios'], HER_Requerimientos:['requerir','atender'], HER_Config:['usuarios'], HER_Materiales:['inventario'], HER_AjustesStock:['inventario'], HER_MinMax:['inventario'], HER_Obras:['inventario'], HER_Movimientos:['surtir','retorno'], HER_Vales:['solicitar','surtir','retorno','cancelar'], HER_Evidencias:['solicitar','surtir','retorno'], VEH_Unidades:['veh_admin','veh_reg','veh_rep','veh_comb'], VEH_Servicios:['veh_reg','veh_rep'], VEH_Gastos:['veh_reg','veh_comb'], VEH_Planes:['veh_admin'], VEH_Seguros:['veh_admin','veh_reg'] };
 let ME = null, BOOT = false;
 const can = c => !!(ME && ((ROL_HER[ME.rolHer]||ROL_HER['Sin acceso']).caps.includes(c) || (ROL_MT[ME.rolMt]||ROL_MT['Sin acceso']).caps.includes(c)));
-function checkWrite(name){ if (BOOT) return; const need = WRITE[name]; if (need && !need.some(can)) throw new Error('Tu rol ('+(ME?ME.rol:'sin acceso')+') no permite esta operación.'); }
+function checkWrite(name){ if (BOOT) return; const need = WRITE[name]; if (need && !need.some(can)) throw definitivo('Tu rol ('+(ME?ME.rol:'sin acceso')+') no permite esta operación.'); }
+/* Error que no se resuelve reintentando (permiso, conflicto, existencia). Los demás se consideran de conexión y se reintentan. */
+function definitivo(m){ const e = new Error(m); e.definitivo = true; return e; }
+const esTemporal = e => !e.definitivo && (!e.status || [401,408,409,423,429,500,502,503,504].includes(e.status));
 const obrasDe = s => { const t = up(s||''); return !t || t==='TODAS' ? 'TODAS' : t.split(/\s*[,;]\s*/).filter(Boolean); };
 const allowedObra = o => !ME || ME.obras==='TODAS' || ME.obras.includes(up(o));
 const hasHer = () => can('ver'), hasMt = () => ['veh_ver','veh_reg','veh_admin','veh_rep','veh_comb'].some(can);
 const isAdminMail = e => (PRESET.admins||[]).map(x=>x.toLowerCase()).includes(String(e||'').toLowerCase());
+/* Cada módulo tiene su propia lista: HER_Usuarios y VEH_Usuarios. Mientras una persona no esté en VEH_Usuarios
+   conserva el acceso a Mantenimiento que tenía en la lista única de la versión anterior («heredado»). */
+const SIN = 'Sin acceso';
+const activo = r => !/^no/i.test(String(r?.Activo||'Sí'));
+const porCorreo = (t, mail) => (DB[t]?.rows||[]).find(x=>String(x.Correo||'').trim().toLowerCase()===String(mail||'').trim().toLowerCase()) || null;
+function mtHeredado(r){ if (!r || !activo(r)) return SIN; const m = rolMtDe(r); return m==='Mantenimiento' && rolHerDe(r)==='Administrador' ? 'Administrador' : m; }
+const rolMtFila = r => ROL_MT[String(r?.Rol||'').trim()] ? String(r.Rol).trim() : SIN;
 async function resolveMe(){
   ME = null;
-  if (Store===DemoStore){ const d = String(ls.get('ga_demo_rol','Administrador | Mantenimiento')); const [h, m] = d.includes('|') ? d.split('|').map(x=>x.trim()) : [rolHerDe({Rol:d}), rolMtDe({Rol:d})];
-    const rh = ROL_HER[h]?h:'Administrador', rm = ROL_MT[m]?m:'Sin acceso'; ME = {correo:'', nombre:USER.name, rolHer:rh, rolMt:rm, rol:rolTxt(rh,rm), obras: rh==='Solicitante' ? ['INFASA','RAMPAS PATZCUARO'] : 'TODAS'}; return ME; }
+  if (Store===DemoStore){ const d = String(ls.get('ga_demo_rol','Administrador | Administrador')); const [h, m] = d.includes('|') ? d.split('|').map(x=>x.trim()) : [rolHerDe({Rol:d}), rolMtDe({Rol:d})];
+    const rh = ROL_HER[h]?h:'Administrador', rm = ROL_MT[m]?m:SIN; ME = {correo:'', nombre:USER.name, rolHer:rh, rolMt:rm, rol:rolTxt(rh,rm), obras: rh==='Solicitante' ? ['INFASA','RAMPAS PATZCUARO'] : 'TODAS'}; return ME; }
   const mail = String(USER.email||'').toLowerCase(), rows = DB[T.us]?.rows || [];
-  if (!rows.length && mail){ BOOT = true; try { await Store.add(T.us, [{Correo:mail, Nombre:up(USER.name), Rol:'Administrador', RolMant:'Mantenimiento', Obras:'TODAS', Activo:'Sí', Alta:toSerial(today()), ModificadoPor:'Alta automática (primer acceso)'}]); DB[T.us] = await Store.load(T.us); toast('Quedaste registrado como administrador. Ahora da de alta a tu equipo en Usuarios y permisos.','ok'); } finally { BOOT = false; } }
-  const r = (DB[T.us]?.rows||[]).find(x=>String(x.Correo||'').trim().toLowerCase()===mail);
-  if (r && !/^no/i.test(String(r.Activo||'Sí'))){ const rh = rolHerDe(r), rm = rolMtDe(r); if (rh!=='Sin acceso' || rm!=='Sin acceso') ME = {correo:mail, nombre:r.Nombre||USER.name, rolHer:rh, rolMt:rm, rol:rolTxt(rh,rm), obras:obrasDe(r.Obras), row:r}; }
-  if (isAdminMail(mail)) ME = {...(ME||{correo:mail, nombre:USER.name}), rolHer:'Administrador', rolMt:'Mantenimiento', rol:rolTxt('Administrador','Mantenimiento'), obras:'TODAS'};
+  if (!rows.length && mail && !(DB[T.um]?.rows||[]).length){ BOOT = true; try { await Store.add(T.us, [{Correo:mail, Nombre:up(USER.name), Rol:'Administrador', RolMant:'Mantenimiento', Obras:'TODAS', Activo:'Sí', Alta:toSerial(today()), ModificadoPor:'Alta automática (primer acceso)'}]); DB[T.us] = await Store.load(T.us); toast('Quedaste registrado como administrador. Ahora da de alta a tu equipo en Usuarios.','ok'); } finally { BOOT = false; } }
+  const r = porCorreo(T.us, mail), m = porCorreo(T.um, mail);
+  const rh = r && activo(r) ? rolHerDe(r) : SIN, rm = m ? (activo(m) ? rolMtFila(m) : SIN) : mtHeredado(r);
+  if (rh!==SIN || rm!==SIN) ME = {correo:mail, nombre:r?.Nombre||m?.Nombre||USER.name, rolHer:rh, rolMt:rm, rol:rolTxt(rh,rm), obras:obrasDe(r?.Obras), row:r};
+  if (isAdminMail(mail)) ME = {...(ME||{correo:mail, nombre:USER.name}), rolHer:'Administrador', rolMt:'Administrador', rol:rolTxt('Administrador','Administrador'), obras:'TODAS'};
   return ME;
 }
 function applyPerms(){
@@ -564,47 +595,79 @@ function applyPerms(){
   const br=$('#btnRet'); if (br) br.hidden = !can('retorno');
   $$('#segTipo button[data-v=Retorno]').forEach(b=>b.hidden=!can('retorno'));
   $('#segTipo').style.gridTemplateColumns = can('retorno') ? '' : '1fr';
-  ['ajuste','alta','obras'].forEach(s=>$$('#ktTabs button[data-s='+s+']').forEach(b=>b.hidden=!can('inventario')));
+  ['reparacion','ajuste','alta','obras'].forEach(s=>$$('#ktTabs button[data-s='+s+']').forEach(b=>b.hidden=!can('inventario')));
   $$('#cpTabs button[data-s=mm]').forEach(b=>b.hidden=!can('inventario'));
-  $('#hdrSub').textContent = ME ? (Store===DemoStore ? 'Demostración · ' : '') + [ME.rolHer!=='Sin acceso'?'Herr.: '+ME.rolHer:'', ME.rolMt!=='Sin acceso'?'Mant.: '+ME.rolMt:''].filter(Boolean).join(' · ') + (ME.obras!=='TODAS' ? ' · '+ME.obras.length+' obra(s)' : '') : 'Control de herramienta por obra';
+  paintHdr();
+}
+/* Módulo en pantalla: 'her' (Herramientas), 'mt' (Mantenimiento) o '' (menú principal). */
+let MOD = '';
+const MODN = {her:'Herramientas', mt:'Mantenimiento'};
+function paintHdr(){
+  document.body.dataset.mod = MOD;
+  const demo = Store===DemoStore ? 'Demostración · ' : '', rol = ME && MOD ? (MOD==='mt' ? ME.rolMt : ME.rolHer) : '';
+  $('#hdrTit').textContent = MOD ? MODN[MOD] : 'Grupo Aztlán';
+  $('#hdrSub').textContent = !ME ? 'Herramientas y mantenimiento' : MOD ? demo + 'Rol: ' + rol + (MOD==='her' && ME.obras!=='TODAS' ? ' · '+ME.obras.length+' obra(s)' : '') : demo + 'Elige un módulo';
+}
+/* ----- Usuarios: una lista por módulo ----- */
+const puedeUsuarios = () => MOD==='mt' ? can('veh_usuarios') : can('usuarios');
+function usuariosMod(){
+  if (MOD!=='mt') return (DB[T.us]?.rows||[]).filter(r=>rolHerDe(r)!==SIN).map(r=>({correo:r.Correo, nombre:r.Nombre, rol:rolHerDe(r), act:activo(r), obras:obrasDe(r.Obras)}));
+  const propios = (DB[T.um]?.rows||[]).map(r=>({correo:r.Correo, nombre:r.Nombre, rol:rolMtFila(r), act:activo(r)}));
+  const here = (DB[T.us]?.rows||[]).filter(r=>!porCorreo(T.um, r.Correo) && mtHeredado(r)!==SIN).map(r=>({correo:r.Correo, nombre:r.Nombre, rol:mtHeredado(r), act:true, heredado:true}));
+  return [...propios, ...here];
 }
 function renderUsuarios(){
-  if (!can('usuarios')) return;
-  const lr = (t, D) => `<li class="empty" style="text-align:left;font-weight:700;padding:10px 0 2px">${t}</li>` + Object.entries(D).filter(([k])=>k!=='Sin acceso').map(([k,r])=>`<li><div class="main"><div class="t1"><span class="pill ${r.cls}">${esc(k)}</span></div><div class="t2" style="margin-top:4px">${esc(r.desc)}</div></div></li>`).join('');
-  $('#uRoles').innerHTML = lr('Herramientas', ROL_HER) + lr('Mantenimiento', ROL_MT);
-  const q = up($('#uBuscar').value), rows = (DB[T.us]?.rows||[]).filter(r=>!q || up(r.Nombre+' '+r.Correo).includes(q)).sort((a,b)=>String(a.Nombre).localeCompare(String(b.Nombre)));
-  $('#uN').textContent = (DB[T.us]?.rows||[]).length+' registrados';
-  $('#uList').innerHTML = rows.map(r=>{ const act=!/^no/i.test(String(r.Activo||'Sí')), ob=obrasDe(r.Obras); return `<li class="tap" data-u="${esc(r.Correo)}"><div class="main"><div class="t1">${esc(r.Nombre||r.Correo)}</div><div class="t2">${esc(r.Correo)} · ${ob==='TODAS'?'Todas las obras':esc(ob.join(', '))}</div></div><div class="num" style="display:flex;flex-direction:column;gap:4px;align-items:flex-end">${act ? (()=>{ const h=rolHerDe(r), m=rolMtDe(r); return (h!=='Sin acceso'?`<span class="pill ${ROL_HER[h].cls}">Herr.: ${esc(h)}</span>`:'') + (m!=='Sin acceso'?`<span class="pill ${ROL_MT[m].cls}">Mant.: ${esc(m)}</span>`:'') || '<span class="pill gray">Sin acceso</span>'; })() : '<span class="pill gray">Inactivo</span>'}</div></li>`; }).join('') || '<li class="empty">Sin usuarios.</li>';
+  if (!MOD || !puedeUsuarios()) return;
+  const D = MOD==='mt' ? ROL_MT : ROL_HER;
+  $('#uTit').textContent = 'Usuarios de ' + MODN[MOD];
+  $('#uSubt').textContent = MOD==='mt' ? 'Quién entra a Mantenimiento y qué puede hacer. No modifica el acceso a Herramientas.' : 'Quién entra a Herramientas y qué puede hacer. No modifica el acceso a Mantenimiento.';
+  $('#uRoles').innerHTML = Object.entries(D).filter(([k])=>k!==SIN).map(([k,r])=>`<li><div class="main"><div class="t1"><span class="pill ${r.cls}">${esc(k)}</span></div><div class="t2" style="margin-top:4px">${esc(r.desc)}</div></div></li>`).join('');
+  const all = usuariosMod(), q = up($('#uBuscar').value), L = all.filter(r=>!q || up(r.nombre+' '+r.correo).includes(q)).sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre)));
+  $('#uN').textContent = all.length+' registrados';
+  $('#uList').innerHTML = L.map(r=>`<li class="tap" data-u="${esc(r.correo)}"><div class="main"><div class="t1">${esc(r.nombre||r.correo)}</div><div class="t2">${esc(r.correo)}${r.obras ? ' · '+(r.obras==='TODAS'?'Todas las obras':esc(r.obras.join(', '))) : ''}${r.heredado?' · acceso de la versión anterior':''}</div></div><div class="num"><span class="pill ${r.act?D[r.rol].cls:'gray'}">${r.act?esc(r.rol):'Inactivo'}</span></div></li>`).join('') || '<li class="empty">Sin usuarios.</li>';
   $$('#uList li[data-u]').forEach(li=>li.onclick=()=>editUsuario(li.dataset.u));
 }
 function editUsuario(correo){
-  const r = correo ? (DB[T.us].rows.find(x=>String(x.Correo)===correo)) : null;
-  const ob = r ? obrasDe(r.Obras) : 'TODAS', todas = [...new Set([...DB[T.obr].rows.map(x=>up(x.Obra)), ...obraNames()])].filter(n=>n && n!=='TALLER').sort();
+  const mt = MOD==='mt', D = mt ? ROL_MT : ROL_HER, tabla = mt ? T.um : T.us;
+  const x = correo ? usuariosMod().find(u=>String(u.correo)===correo) : null;
+  const ob = x && x.obras ? x.obras : 'TODAS', todas = mt ? [] : [...new Set([...DB[T.obr].rows.map(o=>up(o.Obra)), ...obraNames()])].filter(n=>n && n!=='TALLER').sort();
+  const roles = Object.keys(D).filter(k=>k!==SIN || (x && x.rol===SIN)), ini = x ? x.rol : mt ? 'Operador' : 'Solicitante';
   const sh = document.createElement('div'); sh.className='sheet';
-  sh.innerHTML = `<div class="in"><h3>${r?'Editar usuario':'Agregar usuario'}</h3>
-    <div class="f"><label for="uMail">Correo de Microsoft 365</label><input id="uMail" type="email" autocomplete="off" placeholder="nombre@grupoaztlan.com.mx" value="${esc(r?r.Correo:'')}" ${r?'readonly':''}></div>
-    <div class="f"><label for="uNom">Nombre</label><input id="uNom" autocomplete="off" value="${esc(r?r.Nombre:'')}"></div>
-    <div class="f"><label for="uRol">Rol en Herramientas</label><select id="uRol">${Object.keys(ROL_HER).map(k=>`<option ${(r?rolHerDe(r):'Solicitante')===k?'selected':''}>${k}</option>`).join('')}</select><p class="hint" id="uRolDesc" style="margin:6px 0 0"></p></div>
-    <div class="f"><label for="uRolMt">Rol en Mantenimiento</label><select id="uRolMt">${Object.keys(ROL_MT).map(k=>`<option ${(r?rolMtDe(r):'Sin acceso')===k?'selected':''}>${k}</option>`).join('')}</select><p class="hint" id="uRolMtDesc" style="margin:6px 0 0"></p></div>
-    <div class="f"><label>Obras y talleres que puede ver y solicitar (Herramientas)</label><label style="display:flex;gap:8px;align-items:center;font-weight:600;margin:4px 0 8px"><input type="checkbox" id="uTodas" ${ob==='TODAS'?'checked':''}> Todas</label><div id="uObras" style="max-height:180px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px ${ob==='TODAS'?';opacity:.45;pointer-events:none':''}">${todas.map(o=>`<label style="display:flex;gap:8px;align-items:center;padding:4px 0;font-size:13.5px"><input type="checkbox" value="${esc(o)}" ${ob!=='TODAS'&&ob.includes(o)?'checked':''}> ${esc(o)}</label>`).join('')}</div></div>
-    <label style="display:flex;gap:8px;align-items:center;font-weight:600;margin:4px 0 14px"><input type="checkbox" id="uAct" ${!r||!/^no/i.test(String(r.Activo||'Sí'))?'checked':''}> Activo (puede entrar a la app)</label>
+  sh.innerHTML = `<div class="in"><h3>${x?'Editar usuario':'Agregar usuario'} · ${MODN[MOD]}</h3>
+    <div class="f"><label for="uMail">Correo de Microsoft 365</label><input id="uMail" type="email" autocomplete="off" placeholder="nombre@empresa.com" value="${esc(x?x.correo:'')}" ${x?'readonly':''}></div>
+    <div class="f"><label for="uNom">Nombre</label><input id="uNom" autocomplete="off" value="${esc(x?x.nombre:'')}"></div>
+    <div class="f"><label for="uRol">Rol en ${MODN[MOD]}</label><select id="uRol">${roles.map(k=>`<option ${ini===k?'selected':''}>${k}</option>`).join('')}</select><p class="hint" id="uRolDesc" style="margin:6px 0 0"></p></div>
+    ${mt?'':`<div class="f"><label>Obras y talleres que puede ver y solicitar</label><label style="display:flex;gap:8px;align-items:center;font-weight:600;margin:4px 0 8px"><input type="checkbox" id="uTodas" ${ob==='TODAS'?'checked':''}> Todas</label><div id="uObras" style="max-height:180px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px ${ob==='TODAS'?';opacity:.45;pointer-events:none':''}">${todas.map(o=>`<label style="display:flex;gap:8px;align-items:center;padding:4px 0;font-size:13.5px"><input type="checkbox" value="${esc(o)}" ${ob!=='TODAS'&&ob.includes(o)?'checked':''}> ${esc(o)}</label>`).join('')}</div></div>`}
+    <label style="display:flex;gap:8px;align-items:center;font-weight:600;margin:4px 0 14px"><input type="checkbox" id="uAct" ${!x||x.act?'checked':''}> Activo (puede entrar a ${MODN[MOD]})</label>
     <div class="actions"><button class="btn ghost" data-a="x">Cancelar</button><button class="btn pri" data-a="ok">Guardar</button></div></div>`;
   document.body.appendChild(sh);
-  const desc = () => { $('#uRolDesc').textContent = ROL_HER[$('#uRol').value].desc; $('#uRolMtDesc').textContent = ROL_MT[$('#uRolMt').value].desc; }; desc(); $('#uRol').onchange = desc; $('#uRolMt').onchange = desc;
-  $('#uTodas').onchange = () => { const o=$('#uObras'); o.style.opacity=$('#uTodas').checked?'.45':''; o.style.pointerEvents=$('#uTodas').checked?'none':''; };
+  const desc = () => { $('#uRolDesc').textContent = D[$('#uRol').value].desc; }; desc(); $('#uRol').onchange = desc;
+  if (!mt) $('#uTodas').onchange = () => { const o=$('#uObras'); o.style.opacity=$('#uTodas').checked?'.45':''; o.style.pointerEvents=$('#uTodas').checked?'none':''; };
   sh.onclick = async e => { const a=e.target.dataset.a; if (e.target===sh || a==='x'){ sh.remove(); return; } if (a!=='ok') return;
-    const mail = $('#uMail').value.trim().toLowerCase(), nom = up($('#uNom').value), rol = $('#uRol').value, rolMt = $('#uRolMt').value, act = $('#uAct').checked;
-    const obs = $('#uTodas').checked ? 'TODAS' : [...$$('#uObras input:checked')].map(i=>i.value).join(', ');
+    const mail = $('#uMail').value.trim().toLowerCase(), nom = up($('#uNom').value), rol = $('#uRol').value, act = $('#uAct').checked;
+    const obs = mt ? '' : $('#uTodas').checked ? 'TODAS' : [...$$('#uObras input:checked')].map(i=>i.value).join(', ');
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)){ toast('Escribe un correo válido.','bad'); return; }
     if (!nom){ toast('Escribe el nombre.','bad'); return; }
-    if (rol==='Sin acceso' && rolMt==='Sin acceso'){ toast('Asigna un rol en al menos un apartado, o desmarca «Activo».','bad'); return; }
-    if (!obs && rol!=='Sin acceso'){ toast('Elige al menos una obra o marca «Todas».','bad'); return; }
-    if (!r && DB[T.us].rows.some(x=>String(x.Correo).toLowerCase()===mail)){ toast('Ese correo ya está registrado.','bad'); return; }
-    if (r && mail===String(ME.correo) && (rol!=='Administrador' || !act) && !isAdminMail(mail)){ toast('No puedes quitarte a ti mismo el rol de administrador.','bad'); return; }
-    const quien = up(USER.name)||USER.email||'demo', obj = {Nombre:nom, Rol:rol, RolMant:rolMt, Obras:obs||'TODAS', Activo:act?'Sí':'No', ModificadoPor:quien+' · '+fmtD(today())};
+    if (rol===SIN){ toast('Asigna un rol, o desmarca «Activo».','bad'); return; }
+    if (!mt && !obs){ toast('Elige al menos una obra o marca «Todas».','bad'); return; }
+    if (!x && usuariosMod().some(u=>String(u.correo).toLowerCase()===mail)){ toast('Ese correo ya está registrado en '+MODN[MOD]+'.','bad'); return; }
+    if (x && mail===String(ME.correo) && (rol!=='Administrador' || !act) && !isAdminMail(mail)){ toast('No puedes quitarte a ti mismo el rol de administrador.','bad'); return; }
+    const quien = (up(USER.name)||USER.email||'demo')+' · '+fmtD(today());
     e.target.disabled = true;
-    try { if (r) await Store.patch(T.us, r, obj); else await Store.add(T.us, [{Correo:mail, ...obj, Alta:toSerial(today())}]); DB[T.us] = await Store.load(T.us); sh.remove(); toast((r?'Actualizado: ':'Agregado: ')+nom+' · '+rolTxt(rol,rolMt),'ok'); renderUsuarios(); }
-    catch(err){ e.target.disabled = false; toast('No se guardó: '+err.message,'bad'); }
+    try {
+      DB[T.us] = await Store.load(T.us); DB[T.um] = await Store.load(T.um);
+      const fila = porCorreo(tabla, mail);
+      let obj = {Nombre:nom, Rol:rol, Activo:act?'Sí':'No', ModificadoPor:quien};
+      if (!mt){
+        // El acceso heredado a Mantenimiento se copia a su propia lista antes de cambiar el de Herramientas.
+        const her = porCorreo(T.um, mail) ? null : mtHeredado(fila);
+        if (her && her!==SIN){ BOOT = true; try { await Store.add(T.um, [{Correo:mail, Nombre:nom, Rol:her, Activo:'Sí', Alta:toSerial(today()), ModificadoPor:'Separación de módulos · '+quien}]); } finally { BOOT = false; } DB[T.um] = await Store.load(T.um); }
+        obj = {...obj, Obras:obs};
+        if (her!==null) obj.RolMant = her==='Administrador' ? 'Mantenimiento' : her;
+      }
+      if (fila) await Store.patch(tabla, fila, obj); else await Store.add(tabla, [{Correo:mail, ...obj, Alta:toSerial(today())}]);
+      DB[tabla] = await Store.load(tabla); sh.remove(); toast((x?'Actualizado: ':'Agregado: ')+nom+' · '+MODN[MOD]+': '+rol,'ok'); renderUsuarios();
+    } catch(err){ e.target.disabled = false; toast('No se guardó: '+err.message,'bad'); }
   };
 }
 
@@ -714,7 +777,7 @@ function parseValues(name, values){
 /* Modo demostración: mismos métodos, datos en este equipo */
 const DemoStore = {
   key:'ga_demo_db',
-  data(){ let d = ls.get(this.key, null); if (!d){ d = demoSeed(); ls.set(this.key, d); } else { const s=demoSeed(); let ch=false; for (const k of Object.keys(s)) if (!d[k]){ d[k]=s[k]; ch=true; } if (ch) ls.set(this.key, d); } return d; },
+  data(){ let d = ls.get(this.key, null); if (!d){ d = demoSeed(); ls.set(this.key, d); } else { const s=demoSeed(); let ch=false; for (const k of Object.keys(s)) if (!d[k]){ d[k]=s[k]; ch=true; } else for (const c of s[k].h) if (!d[k].h.includes(c)){ d[k].h.push(c); d[k].r.forEach(x=>{ while (x.length < d[k].h.length) x.push(''); }); ch=true; } if (ch) ls.set(this.key, d); } return d; },
   async ensureTables(){},
   async load(name){ const d=this.data()[name]; return parseValues(name, [d.h, ...d.r]); },
   async add(name, objs){ checkWrite(name); const all=this.data(), d=all[name]; objs.forEach(o=>d.r.push(d.h.map(c=>o[c]??''))); ls.set(this.key, all); },
@@ -748,7 +811,14 @@ function demoSeed(){
     HER_MinMax:{h:COLS.HER_MinMax, r:mm},
     HER_AjustesStock:{h:COLS.HER_AjustesStock, r:[]},
     HER_Evidencias:{h:COLS.HER_Evidencias, r:[]},
-    HER_Usuarios:{h:COLS.HER_Usuarios, r:[]},
+    HER_Requerimientos:{h:COLS.HER_Requerimientos, r:[]},
+    HER_Config:{h:COLS.HER_Config, r:[['CorreoCompras','compras@ejemplo.com','Demostración']]},
+    VEH_Usuarios:{h:COLS.VEH_Usuarios, r:[['mantenimiento@ejemplo.com','RESPONSABLE DE MANTENIMIENTO','Mantenimiento','Sí',toSerial('2026-12-01'),'Demostración']]},
+    HER_Usuarios:{h:COLS.HER_Usuarios, r:[
+      ['almacen@ejemplo.com','ENCARGADO DE ALMACEN','Almacén','TODAS','Sí',toSerial('2026-12-01'),'Demostración','Sin acceso'],
+      ['compras@ejemplo.com','RESPONSABLE DE COMPRAS','Compras','TODAS','Sí',toSerial('2026-12-01'),'Demostración','Sin acceso'],
+      ['residente@ejemplo.com','RESIDENTE DE OBRA','Solicitante','INFASA','Sí',toSerial('2026-12-01'),'Demostración','Operador']
+    ]},
     VEH_Unidades:{h:COLS.VEH_Unidades, r:[
       ['NISSAN PILOTO','Camioneta','NISSAN','NP 300','2018','MZ-29-55-A','','KM',61250,toSerial('2026-11-28'),'','Activa',toSerial('2026-12-20'),toSerial('2027-03-31'),toSerial('2027-03-31'),''],
       ['TRANSPORTER 2016','Camioneta','VOLKSWAGEN','TRANSPORTER','2016','MZ-2971-A','WV1DLZ7H6GH010056','KM',141592,toSerial('2026-09-10'),'','Activa',toSerial('2027-05-10'),toSerial('2026-11-30'),toSerial('2027-03-31'),''],
@@ -782,43 +852,122 @@ function demoSeed(){
   };
 }
 
-/* ---------------- Cola sin señal ---------------- */
-let QUEUE = ls.get('ga_queue', []);
-function paintQueue(){ const b=$('#qBadge'); b.hidden=!QUEUE.length; b.textContent=QUEUE.length; }
-async function flushQueue(){
-  if (!QUEUE.length) return 0;
-  let n = 0;
-  while (QUEUE.length){
-    const job = QUEUE[0];
-    try {
-      if (job.photo){ const url = await Store.upload(dataUrlToBlob(job.photo.data), job.photo.name); job.ev.URL = url; await Store.add(T.ev, [job.ev]); delete job.photo; }
-      while (job.files && job.files.length){ const f = job.files[0]; f.ev.URL = await Store.upload(dataUrlToBlob(f.data), f.name, f.folder); await Store.add(T.ev, [f.ev]); job.files.shift(); ls.set('ga_queue', QUEUE); }
-      if (!job.adds) job.adds = job.table ? [{table:job.table, rows:job.rows}] : [];
-      while (job.adds.length){ const a = job.adds[0]; await Store.add(a.table, a.rows); job.adds.shift(); delete job.table; ls.set('ga_queue', QUEUE); }
-      if (job.patch){ const t = await Store.load(job.patch.table); DB[job.patch.table] = t; const row = t.rows.find(r=>String(r[KEYCOL[job.patch.table]])===String(job.patch.key)); if (row) await Store.patch(job.patch.table, row, job.patch.obj); delete job.patch; }
-      QUEUE.shift(); n++; ls.set('ga_queue', QUEUE);
-    } catch(e){ break; }
-  }
-  paintQueue(); return n;
+/* ---------------- Cola de envío ----------------
+   Todo vale se anota primero en el teléfono y después se envía paso por paso. Cada envío lleva una referencia única (Ref):
+   antes de repetir un paso se verifica en Excel si ya quedó registrado, para no duplicar movimientos. */
+const colaKey = () => Store===DemoStore ? 'ga_queue_demo' : 'ga_queue';
+let QUEUE = [], COLA_OK = true;
+function cargaCola(){ QUEUE = ls.get(colaKey(), []); paintQueue(); }
+function leeCola(){ if (COLA_OK) QUEUE = ls.get(colaKey(), QUEUE); }
+function guardaCola(){   // 'ok' = todo guardado; 'sinFoto' / 'sinPdf' = el teléfono no tiene espacio para los archivos; 'no' = no se pudo guardar
+  const k = colaKey(); COLA_OK = ls.set(k, QUEUE); if (COLA_OK) return 'ok';
+  const sin = f => QUEUE.map(j=>({...j, photo:undefined, files:(j.files||[]).filter(f)}));
+  if (ls.set(k, sin(f=>!/^image/.test(f.ev?.TipoContenido||'')))) return 'sinFoto';
+  return ls.set(k, sin(()=>false)) ? 'sinPdf' : 'no';
 }
-window.addEventListener('online', async () => { const n = await flushQueue(); if (n){ toast(n+' vale(s) pendientes enviados.','ok'); await reload(); } });
+function paintQueue(){ const b=$('#qBadge'); b.hidden=!QUEUE.length; b.textContent=QUEUE.length; }
+const nuevaRef = () => [...crypto.getRandomValues(new Uint8Array(6))].map(x=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%32]).join('');
+let TURNO = Promise.resolve();
+function enTurno(fn){
+  const run = () => Store!==DemoStore && navigator.locks ? navigator.locks.request('ga_cola', fn) : fn();
+  const p = TURNO.then(run); TURNO = p.catch(()=>{}); return p;
+}
+async function yaRegistrado(table, row, job){
+  DB[table] = await Store.load(table); const rows = DB[table].rows;
+  if (table===T.mov) return job.ref ? rows.some(r=>String(r.Origen||'').includes('Ref '+job.ref)) : rows.some(r=>String(r.Vale)===String(row.Vale));
+  if (table===T.ev) return rows.some(r=>String(r.Vale)===String(row.Vale) && String(r.NombreArchivo)===String(row.NombreArchivo));
+  const k = KEYCOL[table]; return !!k && rows.some(r=>String(r[k])===String(row[k]));
+}
+/* Lee el vale tal como está ahora en Excel y confirma que nadie lo surtió o canceló desde que se abrió. */
+async function revisaVale(p, ref){
+  DB[p.table] = await Store.load(p.table); const k = KEYCOL[p.table], row = DB[p.table].rows.find(r=>String(r[k])===String(p.key));
+  if (!row) throw definitivo('La solicitud '+p.key+' ya no existe en la base de datos.');
+  if (ref && parseDet(row.Entregas).some(e=>e.r===ref)) return {row, hecho:true};
+  if (!ref && String(row.Surtio)===String(p.obj.Surtio) && String(row.Detalle)===String(p.obj.Detalle)) return {row, hecho:true};
+  const igual = p.antes ? String(row.Estado)===p.antes.estado && String(row.Detalle)===p.antes.detalle : String(row.Estado)==='Solicitado';
+  if (!igual) throw definitivo(`La solicitud ${p.key} cambió mientras la tenías abierta: ahora está en «${row.Estado}»${row.Surtio?' por '+row.Surtio:''}. No se registró nada para evitar un doble descuento.`);
+  return {row, hecho:false};
+}
+async function correrJob(job){
+  const dudoso = !!job.tries || !job.ref; job.tries = (job.tries||0) + 1;
+  if (!job.files) job.files = [];
+  if (job.photo){ job.files.push({name:job.photo.name, data:job.photo.data, folder:'Evidencias herramienta', ev:job.ev}); delete job.photo; }
+  if (!job.adds) job.adds = job.table ? [{table:job.table, rows:job.rows}] : [];
+  delete job.table; guardaCola();
+  if (job.patch && !job.patch.ok) await revisaVale(job.patch, job.ref);
+  for (const f of job.files) if (!f.url){ f.url = await Store.upload(dataUrlToBlob(f.data), f.name, f.folder); f.ev.URL = f.url; guardaCola(); }
+  const pdf = job.files.find(f=>/pdf/i.test(f.ev?.TipoContenido||''))?.url;
+  if (pdf) job.adds.filter(a=>a.table===T.va).forEach(a=>a.rows.forEach(v=>{ v[v.Estado==='Solicitado'?'PDFSolicitud':'PDF'] = pdf; }));
+  if (job.patch && !job.patch.ok){
+    const p = job.patch, {row, hecho} = await revisaVale(p, job.ref);
+    if (!hecho){
+      const obj = {...p.obj}; if (pdf) obj.PDF = pdf;
+      if (job.ref && p.entrega){ const prev = parseDet(row.Entregas); if (!prev.length && row.PDF) prev.push({f:toISO(row.FechaSurtido), q:row.Surtio, u:num(row.UnidadesSurtidas), pdf:row.PDF}); obj.Entregas = JSON.stringify([...prev, {...p.entrega, r:job.ref, pdf:pdf||''}]); }
+      await Store.patch(p.table, row, obj);
+      if (obj.Entregas && DB[p.table].headers.includes('Entregas') && !(await revisaVale(p, job.ref)).hecho) throw definitivo('Otra persona surtió la solicitud '+p.key+' al mismo tiempo. No se registró tu entrega.');
+    }
+    p.ok = true; job.avance = true; guardaCola();
+  }
+  while (job.adds.length){ const a = job.adds[0]; if (!(dudoso && await yaRegistrado(a.table, a.rows[0], job))) await Store.add(a.table, a.rows); job.adds.shift(); job.avance = true; guardaCola(); }
+  while (job.files.length){ const f = job.files[0]; if (!(dudoso && await yaRegistrado(T.ev, f.ev, job))) await Store.add(T.ev, [f.ev]); job.files.shift(); guardaCola(); }
+}
+function quitaJob(job){ QUEUE = QUEUE.filter(j=>j!==job); guardaCola(); paintQueue(); }
+/* Guarda un trabajo nuevo: {ok:true} enviado; {ok:false} quedó en el teléfono. Lanza error si fue rechazado y no se registró nada. */
+function guardarJob(job){
+  return enTurno(async () => {
+    leeCola(); QUEUE.push(job); const est = guardaCola();
+    try { await correrJob(job); quitaJob(job); return {ok:true}; }
+    catch(e){
+      if (!esTemporal(e)){ if (!job.avance){ quitaJob(job); throw e; } job.error = e.message; }
+      const est2 = guardaCola(); paintQueue(); return {ok:false, est: est==='ok' ? est2 : est, error: job.error||''};
+    }
+  });
+}
+function flushQueue(todos){
+  if (!QUEUE.length) return Promise.resolve(0);
+  return enTurno(async () => {
+    leeCola(); let n = 0;
+    for (const job of [...QUEUE]){
+      if (job.error && !todos) continue;
+      job.error = '';
+      try { await correrJob(job); quitaJob(job); n++; }
+      catch(e){ if (esTemporal(e)){ guardaCola(); break; } job.error = e.message; guardaCola(); }   // un vale con problema no detiene a los demás
+    }
+    paintQueue(); return n;
+  });
+}
+const jobFolio = j => j.patch?.key || j.folio || j.adds?.[0]?.rows?.[0]?.Vale || j.adds?.[0]?.rows?.[0]?.Folio || 'Sin folio';
+function verPendientes(){
+  const sh = document.createElement('div'); sh.className='sheet';
+  const pinta = () => { sh.innerHTML = `<div class="in"><h3>Vales por enviar</h3><p class="note">Están guardados en este teléfono y todavía no llegan completos a la base de datos.</p><ul class="list">${QUEUE.map((j,i)=>`<li><div class="main"><div class="t1">${esc(jobFolio(j))}</div><div class="t2">${j.error?'<span class="pill red">Revisar</span> '+esc(j.error):'En espera de conexión'}</div></div>${j.error?`<button class="btn sm ghost" data-a="del" data-i="${i}">Descartar</button>`:''}</li>`).join('')||'<li class="empty">Nada pendiente.</li>'}</ul><div class="actions" style="margin-top:12px"><button class="btn ghost" data-a="x">Cerrar</button>${QUEUE.length?'<button class="btn pri" data-a="go">Reintentar</button>':''}</div></div>`; }; pinta();
+  sh.onclick = async e => { const b=e.target, a=b.dataset.a; if (b===sh || a==='x'){ sh.remove(); return; }
+    if (a==='go'){ b.disabled=true; const n=await flushQueue(true); if (n) await reload(); pinta(); toast(n?n+' vale(s) enviados.':'Todavía no se pudo enviar.', n?'ok':'bad'); }
+    if (a==='del'){ if (b.dataset.arm!=='1'){ b.dataset.arm='1'; b.textContent='¿Seguro?'; return; } quitaJob(QUEUE[+b.dataset.i]); compute(); renderAll(); pinta(); } };
+  document.body.appendChild(sh);
+}
+window.addEventListener('online', async () => { if (!DB[T.mov]) return; const n = await flushQueue(); if (n){ toast(n+' vale(s) pendientes enviados.','ok'); await reload(); } });
 
 /* ---------------- Carga y cálculo ---------------- */
-let MAT = new Map(), MATD = new Map(), OB = [], NET = new Map();
+let MAT = new Map(), MATD = new Map(), OB = [], NET = new Map(), REPAR = [];
+const vacia = n => ({headers:[...COLS[n]], rows:[], miss:[]});
+const moduloTabla = n => n.startsWith('VEH_') ? hasMt() : hasHer();   // cada persona descarga solo los datos de sus módulos
 async function reload(){
-  setStatus('Actualizando…');
+  setStatus('Actualizando…'); const tenia = !!ME;
   try {
-    for (const name of Object.keys(COLS)) DB[name] = await Store.load(name);
+    for (const name of [T.us, T.um]) DB[name] = await Store.load(name);
+    await resolveMe();
+    for (const name of Object.keys(COLS)) if (name!==T.us && name!==T.um) DB[name] = moduloTabla(name) ? await Store.load(name) : vacia(name);
     const miss = Object.entries(DB).filter(([,t]) => t.miss.length).map(([n,t]) => n+': '+t.miss.join(', '));
     if (miss.length) toast('Faltan columnas en Excel → '+miss.join(' · '), 'bad');
     ls.set('ga_cache_'+(Store===DemoStore?'demo':CFG.itemId), DB);
     setStatus((Store===DemoStore?'Modo demostración':'Conectado · '+(CFG.fileName||'Excel'))+' · '+new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'}), 'on');
   } catch(e){
     const c = ls.get('ga_cache_'+(Store===DemoStore?'demo':CFG.itemId), null);
-    if (c){ DB = c; setStatus('Sin señal · mostrando la última copia', 'off'); }
+    if (c){ DB = c; for (const n of Object.keys(COLS)) if (!DB[n]) DB[n] = vacia(n); await resolveMe(); setStatus('Sin señal · mostrando la última copia', 'off'); }
     else { setStatus('Error: '+e.message, 'off'); throw e; }
   }
   compute(); renderAll();
+  if (tenia && !ME){ $('#naMail').textContent = USER.email; show('noacc'); }
 }
 const keyOf = r => r.Codigo ? String(r.Codigo) : '#'+up(r.Material);
 function matOf(r){ return MAT.get(String(r.Codigo||'')) || MATD.get(up(r.Material)) || null; }
@@ -826,7 +975,8 @@ function compute(){
   MAT = new Map(); MATD = new Map();
   DB[T.mat].rows.forEach(r => { if (r.Codigo && !MAT.has(String(r.Codigo))) MAT.set(String(r.Codigo), r); if (r.Descripcion && !MATD.has(up(r.Descripcion))) MATD.set(up(r.Descripcion), r); });
   const by = new Map(); NET = new Map();
-  for (const m of DB[T.mov].rows){
+  const enCola = QUEUE.filter(j=>!j.error).flatMap(j=>(j.adds||[]).filter(a=>a.table===T.mov).flatMap(a=>a.rows));   // lo capturado sin señal también cuenta
+  for (const m of [...DB[T.mov].rows, ...enCola]){
     const obra = up(m.Obra); if (!obra) continue;
     let q = num(m.CantidadNeta); if (!q) q = (String(m.Tipo).toLowerCase().startsWith('ret') ? -1 : 1) * num(m.Cantidad);
     const mt = matOf(m), k = mt ? String(mt.Codigo) : keyOf(m);
@@ -839,15 +989,18 @@ function compute(){
     if (q > 0){ it.salio += q; if (f > it.ultima) it.ultima = f; } else it.regreso += -q;
   }
   OB = [...by.values()].map(o => { const all=[...o.items.values()].map(r=>({...r, saldo:r.salio-r.regreso})); const falt=all.filter(r=>r.saldo>0).sort((a,b)=>b.saldo-a.saldo||a.material.localeCompare(b.material)); return {obra:o.obra, last:o.last, falt, sobra:all.filter(r=>r.saldo<0), unidades:falt.reduce((s,r)=>s+r.saldo,0)}; }).sort((a,b)=>b.unidades-a.unidades);
+  REPAR = OB.find(o=>o.obra===REP)?.falt || []; OB = OB.filter(o=>o.obra!==REP);
 }
 const obraNames = () => [...new Set([...DB[T.obr].rows.filter(r=>String(r.Estado||'Activa')!=='Cerrada').map(r=>up(r.Obra)), ...OB.filter(o=>o.unidades>0).map(o=>o.obra)])].filter(n=>n && n!=='TALLER').sort();
 const saldoEn = (obra, cod) => { const o=OB.find(x=>x.obra===up(obra)); const r=o&&o.falt.find(f=>String(f.codigo)===String(cod)); return r?r.saldo:0; };
+const exReal = m => num(m.StockTotal) - (NET.get(String(m.Codigo))||0);   // puede ser negativa si salió más de lo que había
+const enRepar = cod => REPAR.find(r=>String(r.codigo)===String(cod))?.saldo || 0;
 const enTaller = m => Math.max(0, num(m.StockTotal) - (NET.get(String(m.Codigo))||0)); // igual que XAMPP: stock − Σ movimientos (mín. 0)
 const matLabel = m => `${m.Codigo} · ${m.Descripcion}`;
 function pickMat(v){ v=String(v||'').trim(); if(!v) return null; const c=v.split(' · ')[0].trim(); return MAT.get(c) || MATD.get(up(v)) || MATD.get(up(v.split(' · ').slice(1).join(' · '))) || null; }
 
 /* ---------------- Render ---------------- */
-function renderAll(){ applyPerms(); if (typeof renderMt==='function' && !$('#navMt').hidden){ const cur=$$('#navMt button[aria-selected=true]')[0]; if (cur) renderMt(cur.dataset.v); } fillLists(); renderInicio(); renderFaltantes(); renderCompras(); renderCatalogo(); renderLines(); renderVales(); renderUsuarios(); }
+function renderAll(){ applyPerms(); if (typeof renderMt==='function' && !$('#navMt').hidden){ const cur=$$('#navMt button[aria-selected=true]')[0]; if (cur) renderMt(cur.dataset.v); } fillLists(); renderInicio(); renderFaltantes(); renderCompras(); renderCatalogo(); renderReparacion(); renderReq(); renderLines(); renderVales(); renderUsuarios(); if (!$('#v-menu').hidden) renderMenu(); }
 function fillLists(){
   $('#dlObras').innerHTML = obraNames().filter(allowedObra).map(n=>`<option value="${esc(n)}">`).join('');
   $('#dlResp').innerHTML = [...new Set(DB[T.mov].rows.map(r=>up(r.Responsable)).filter(Boolean))].sort().map(n=>`<option value="${esc(n)}">`).join('');
@@ -940,7 +1093,7 @@ function renderCatalogo(){
   const q = up($('#kBuscar').value);
   let list = [...MAT.values()].filter(m=>!q || up(m.Descripcion).includes(q) || up(m.Codigo).includes(q)).sort((a,b)=>String(a.Descripcion).localeCompare(String(b.Descripcion)));
   const total=list.length; list=list.slice(0,80);
-  $('#kList').innerHTML = list.map(m=>{ const et=enTaller(m), fo=Math.max(0,NET.get(String(m.Codigo))||0); return `<li><div class="main"><div class="t1">${esc(m.Descripcion)}</div><div class="t2"><span class="code">${esc(m.Codigo)}</span> · ${esc(m.Categoria)}</div></div><div class="num">${et}<small>taller · ${fo} en obra</small></div></li>`; }).join('') || '<li class="empty">Ningún material coincide.</li>';
+  $('#kList').innerHTML = list.map(m=>{ const et=enTaller(m), rp=enRepar(m.Codigo), fo=Math.max(0,(NET.get(String(m.Codigo))||0)-rp), ex=exReal(m); return `<li><div class="main"><div class="t1">${esc(m.Descripcion)}</div><div class="t2"><span class="code">${esc(m.Codigo)}</span> · ${esc(m.Categoria)}</div>${ex<0?`<div class="t2"><span class="pill red">Descuadre: faltan ${-ex}</span> Salió más de lo registrado en stock</div>`:''}</div><div class="num">${et}<small>taller · ${fo} en obra${rp?' · '+rp+' en reparación':''}</small></div></li>`; }).join('') || '<li class="empty">Ningún material coincide.</li>';
   $('#kN').textContent = total>80 ? `Mostrando 80 de ${total}. Usa la búsqueda.` : `${total} materiales`;
   const pend = new Map(OB.map(o=>[o.obra,o.unidades]));
   $('#oList').innerHTML = DB[T.obr].rows.filter(r=>up(r.Obra)!=='TALLER').sort((a,b)=>(String(a.Estado)==='Cerrada')-(String(b.Estado)==='Cerrada')||String(a.Obra).localeCompare(String(b.Obra))).map(r=>{ const p=pend.get(up(r.Obra))||0, cerr=String(r.Estado)==='Cerrada'; return `<li><div class="main"><div class="t1">${esc(r.Obra)}</div><div class="t2">${p} unidades pendientes ${cerr&&p?'<span class="pill red">Cerrada con pendientes</span>':''}</div></div><button class="btn sm ${cerr?'':'ghost'}" data-o="${esc(r.Obra)}">${cerr?'Reabrir':'Cerrar'}</button></li>`; }).join('');
@@ -993,7 +1146,7 @@ function openPad(k){
   };
 }
 ['#vResi','#vResp','#vChofer'].forEach(id=>$(id).addEventListener('input', renderSigs));
-const newFolio = () => { const d=new Date(), p=n=>String(n).padStart(2,'0'); return `V-${String(d.getFullYear()).slice(2)}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; };
+const newFolio = () => { const d=new Date(), p=n=>String(n).padStart(2,'0'); return `V-${String(d.getFullYear()).slice(2)}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${nuevaRef().slice(0,2)}`; };
 function resetVale(){ SURTIR=null; LINES=[]; PHOTO=null; SIGS={}; $('#vFecha').value=today(); $('#vFolio').value=newFolio(); paintModo(); if (modo==='sol' && $('#vFolio').value.startsWith('V-')) $('#vFolio').value='S-'+$('#vFolio').value.slice(2); $('#vNota').value=''; $('#photoTxt').innerHTML='Toca para tomar la foto'; renderLines(); }
 function setTipo(v){ if (SURTIR && v!=='Salida') return; tipo=v; $$('#segTipo button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.v===v)); $('#segTipo').classList.toggle('ret', v==='Retorno'); $('#btnLoadPend').hidden = v!=='Retorno'; paintModo(); }
 function setModo(m){ if (SURTIR) return; if (m==='surtir' && !can('surtir')) return; modo=m; const f=$('#vFolio').value; if (m==='sol' && f.startsWith('V-')) $('#vFolio').value='S-'+f.slice(2); if (m==='surtir' && f.startsWith('S-')) $('#vFolio').value='V-'+f.slice(2); paintModo(); }
@@ -1004,8 +1157,8 @@ function paintModo(){
   $('#segModo').hidden = tipo!=='Salida' || !!SURTIR || !(can('surtir') && can('solicitar')); $('#segTipo').hidden = !!SURTIR;
   $$('#segModo button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.m===modo));
   $('#vTitle').textContent = SURTIR ? 'Surtir solicitud' : sol ? 'Nueva solicitud' : 'Nuevo vale';
-  $('#vSub').textContent = SURTIR ? 'Captura lo que realmente se entrega. Si algo no se surte, déjalo en cero.' : sol ? 'Pide la herramienta al almacén. No mueve existencias hasta que se surta.' : 'Registra la herramienta que sale a obra o regresa al taller.';
-  $('#vBanner').hidden = !SURTIR; if (SURTIR) $('#vBannerTxt').textContent = `Solicitud ${SURTIR.folio} · ${SURTIR.obra} · pidió ${SURTIR.solicito||'—'}`;
+  $('#vSub').textContent = SURTIR ? 'Captura lo que se entrega ahora. Lo que quede en cero sigue pendiente y se puede surtir después.' : sol ? 'Pide la herramienta al almacén. No mueve existencias hasta que se surta.' : 'Registra la herramienta que sale a obra o regresa al taller.';
+  $('#vBanner').hidden = !SURTIR; if (SURTIR) $('#vBannerTxt').textContent = `${SURTIR.nEnt?'Entrega '+(SURTIR.nEnt+1)+' de la solicitud':'Solicitud'} ${SURTIR.folio} · ${SURTIR.obra} · pidió ${SURTIR.solicito||'—'}`;
   $('#btnSave').textContent = SURTIR ? 'Guardar surtido' : sol ? 'Enviar solicitud' : 'Guardar vale';
   ['#vObra','#vResp','#vResi'].forEach(id=>$(id).readOnly = !!SURTIR);
   renderLines(); renderSigs();
@@ -1013,24 +1166,28 @@ function paintModo(){
 $$('#segModo button').forEach(b=>b.onclick=()=>setModo(b.dataset.m));
 $('#vBannerX').onclick=()=>{ resetVale(); show('vales'); };
 $$('#segTipo button').forEach(b=>b.onclick=()=>setTipo(b.dataset.v));
+/* Lo dañado o incompleto que regresa no vuelve a estar disponible: pasa a «En reparación». */
+const malEstado = l => ['DAÑADO','INCOMPLETO'].includes(l.estado);
 function matHint(){ const m=pickMat($('#vMat').value), o=$('#vObra').value; $('#matHint').innerHTML = m ? `<span class="code">${esc(m.Codigo)}</span> · en taller ${enTaller(m)}${o?' · en esta obra '+saldoEn(o,m.Codigo):''}` : ''; }
 $('#vMat').oninput=matHint; $('#vObra').oninput=()=>{ const r=ls.get('ga_resi',{})[up($('#vObra').value)]; if(r && !$('#vResi').value){ $('#vResi').value=r; renderSigs(); } matHint(); renderLines(); };
 $('#btnAddLine').onclick=()=>{
   const m = pickMat($('#vMat').value), q = parseInt($('#vCant').value,10);
   if (!m){ toast('Elige un material del catálogo.','bad'); return; }
   if (!(q>0)){ toast('La cantidad debe ser mayor a cero.','bad'); return; }
-  const ex = LINES.find(l=>l.codigo===m.Codigo); if (ex){ ex.cant += q; if (!SURTIR) ex.sol = (ex.sol||0) + q; } else LINES.push({codigo:m.Codigo, material:m.Descripcion, cat:m.Categoria, cant:q, sol:SURTIR?0:q, unidad:'PZA', estado:'BUENO'});
+  const ex = LINES.find(l=>l.codigo===m.Codigo && !malEstado(l)); if (ex){ ex.cant += q; if (!SURTIR) ex.sol = (ex.sol||0) + q; } else LINES.push({codigo:m.Codigo, material:m.Descripcion, cat:m.Categoria, cant:q, sol:SURTIR?0:q, unidad:'PZA', estado:'BUENO'});
   $('#vMat').value=''; $('#vCant').value=1; $('#matHint').innerHTML=''; renderLines(); $('#vMat').focus();
 };
 $('#btnLoadPend').onclick=()=>{ const o=OB.find(x=>x.obra===up($('#vObra').value)); if(!o||!o.falt.length){ toast('Esa obra no tiene faltantes.','bad'); return; } LINES=o.falt.map(r=>({codigo:r.codigo, material:r.material, cat:r.cat, cant:r.saldo, sol:r.saldo, unidad:'PZA', estado:'BUENO'})); renderLines(); toast('Se cargaron '+LINES.length+' renglones. Ajusta lo que realmente regresó.'); };
 function renderLines(){
   $('#linesN').textContent = LINES.length+' renglón'+(LINES.length===1?'':'es');
   const obra=$('#vObra').value;
-  $('#lines').innerHTML = LINES.map((l,i)=>{ const s=obra?saldoEn(obra,l.codigo):0, over = tipo==='Retorno' && l.cant>s; return `<div class="line"><div><div style="font-weight:600;font-size:14px">${esc(l.material)}</div><div style="font-size:12px;color:var(--ink-3)"><span class="code">${esc(l.codigo)}</span>${obra?` · en obra ${s}`:''} ${over?'<span class="pill red">Regresa más de lo que salió</span>':''}</div><div class="lsel"><select data-u="${i}" aria-label="Unidad">${UNIDADES.map(u=>`<option ${u===(l.unidad||'PZA')?'selected':''}>${u}</option>`).join('')}</select>${tipo==='Retorno'?`<select data-e="${i}" aria-label="Estado de entrega">${ESTADOS.map(x=>`<option ${x===(l.estado||'BUENO')?'selected':''}>${x}</option>`).join('')}</select>`:''}</div></div>${tipo==='Salida' && modo==='surtir' ? `<div class="qenv"><small>Solicitado ${l.sol??l.cant}</small><input type="number" inputmode="numeric" min="0" value="${l.cant}" data-q="${i}" aria-label="Cantidad enviada"><small>enviado</small></div>` : `<div class="q">${l.cant}</div>`}${SURTIR?'<span></span>':`<button class="x" data-i="${i}" aria-label="Quitar">✕</button>`}</div>`; }).join('');
-  $$('#lines input[data-q]').forEach(inp=>inp.onchange=()=>{ const v=Math.max(0, parseInt(inp.value,10)||0); LINES[+inp.dataset.q].cant=v; inp.value=v; });
+  $('#lines').innerHTML = LINES.map((l,i)=>{ const s=obra?saldoEn(obra,l.codigo):0, over = tipo==='Retorno' && LINES.filter(x=>x.codigo===l.codigo).reduce((t,x)=>t+x.cant,0)>s, mt=MAT.get(String(l.codigo)), falta = tipo==='Salida' && modo==='surtir' && mt && l.cant>enTaller(mt); return `<div class="line"><div><div style="font-weight:600;font-size:14px">${esc(l.material)}</div><div style="font-size:12px;color:var(--ink-3)"><span class="code">${esc(l.codigo)}</span>${obra?` · en obra ${s}`:''} ${over?'<span class="pill red">Regresa más de lo que salió</span>':''}${falta?`<span class="pill red">Solo hay ${enTaller(mt)} en taller</span>`:''}${tipo==='Retorno'&&malEstado(l)?'<span class="pill amber">Pasa a reparación</span>':''}</div><div class="lsel"><select data-u="${i}" aria-label="Unidad">${UNIDADES.map(u=>`<option ${u===(l.unidad||'PZA')?'selected':''}>${u}</option>`).join('')}</select>${tipo==='Retorno'?`<select data-e="${i}" aria-label="Estado de entrega">${ESTADOS.map(x=>`<option ${x===(l.estado||'BUENO')?'selected':''}>${x}</option>`).join('')}</select>${l.cant>1&&!malEstado(l)?`<button type="button" class="btn sm ghost" data-d="${i}">Separar dañada</button>`:''}`:''}</div></div>${tipo==='Salida' && modo==='surtir' ? `<div class="qenv"><small>${SURTIR&&l.prev?'Pendiente':'Solicitado'} ${l.sol??l.cant}</small><input type="number" inputmode="numeric" min="0" value="${l.cant}" data-q="${i}" aria-label="Cantidad enviada"><small>enviado</small></div>` : `<div class="q"><input type="number" inputmode="numeric" min="1" value="${l.cant}" data-c="${i}" aria-label="Cantidad"></div>`}${SURTIR?'<span></span>':`<button class="x" data-i="${i}" aria-label="Quitar">✕</button>`}</div>`; }).join('');
+  $$('#lines input[data-q]').forEach(inp=>inp.onchange=()=>{ const v=Math.max(0, parseInt(inp.value,10)||0); LINES[+inp.dataset.q].cant=v; renderLines(); });
+  $$('#lines input[data-c]').forEach(inp=>inp.onchange=()=>{ const l=LINES[+inp.dataset.c]; l.cant=Math.max(1, parseInt(inp.value,10)||1); l.sol=l.cant; renderLines(); });
+  $$('#lines [data-d]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.d, l=LINES[i], d=LINES.find(x=>x.codigo===l.codigo && x.estado==='DAÑADO'); l.cant--; l.sol=l.cant; if (d){ d.cant++; d.sol=d.cant; } else LINES.splice(i+1,0,{...l, cant:1, sol:1, estado:'DAÑADO'}); renderLines(); });
   $$('#lines .x').forEach(b=>b.onclick=()=>{ LINES.splice(+b.dataset.i,1); renderLines(); });
   $$('#lines select[data-u]').forEach(s=>s.onchange=()=>{ LINES[+s.dataset.u].unidad=s.value; });
-  $$('#lines select[data-e]').forEach(s=>s.onchange=()=>{ LINES[+s.dataset.e].estado=s.value; });
+  $$('#lines select[data-e]').forEach(s=>s.onchange=()=>{ LINES[+s.dataset.e].estado=s.value; renderLines(); });
 }
 async function shrink(file){
   try{ const bmp=await createImageBitmap(file); const k=Math.min(1,1600/Math.max(bmp.width,bmp.height)); const c=document.createElement('canvas'); c.width=Math.round(bmp.width*k); c.height=Math.round(bmp.height*k); c.getContext('2d').drawImage(bmp,0,0,c.width,c.height); return await new Promise(r=>c.toBlob(r,'image/jpeg',0.82)); }catch(e){ return file; }
@@ -1038,9 +1195,17 @@ async function shrink(file){
 const blobToDataUrl = b => new Promise(r=>{ const f=new FileReader(); f.onload=()=>r(f.result); f.readAsDataURL(b); });
 function dataUrlToBlob(d){ const [h,b]=d.split(','); const bin=atob(b), a=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) a[i]=bin.charCodeAt(i); return new Blob([a],{type:h.match(/:(.*?);/)[1]}); }
 $('#vFoto').onchange=async()=>{ const f=$('#vFoto').files[0]; if(!f) return; PHOTO=await shrink(f); $('#photoTxt').innerHTML=`<img src="${URL.createObjectURL(PHOTO)}" alt="Foto del vale">Foto lista · toca para cambiarla`; };
+/* Existencia real al momento de guardar. Sin señal se usa la última copia más lo capturado en este teléfono. */
+async function faltaStock(lines){
+  try { DB[T.mat] = await Store.load(T.mat); DB[T.mov] = await Store.load(T.mov); } catch(e){ if (!esTemporal(e)) throw e; }
+  compute();
+  const tot = new Map(); lines.filter(l=>l.cant>0).forEach(l=>tot.set(String(l.codigo), (tot.get(String(l.codigo))||0) + l.cant));
+  return [...tot].map(([c,q])=>{ const m=MAT.get(c); return {n: m?m.Descripcion:c, q, hay: m?enTaller(m):0}; }).filter(x=>x.q>x.hay);
+}
 $('#btnSave').onclick=async()=>{
   const obra=up($('#vObra').value), resp=up($('#vResp').value), resi=up($('#vResi').value), chofer=up($('#vChofer').value), fecha=$('#vFecha').value, folio=$('#vFolio').value, nota=$('#vNota').value.trim();
   const sol = tipo==='Salida' && modo==='sol';
+  if (obra===REP){ toast('«'+REP+'» es una ubicación interna. Usa Catálogo > En reparación.','bad'); return; }
   if (!obra || !resp || !fecha){ toast('Completa obra, encargado de obra y fecha.','bad'); return; }
   if (!SURTIR && !obraNames().includes(obra) && !DB[T.obr].rows.some(r=>up(r.Obra)===obra)){ toast('La obra no está registrada. Dala de alta en Catálogo > Obras.','bad'); return; }
   if (!allowedObra(obra)){ toast('No tienes permiso para esa obra. Pide al administrador que te la asigne.','bad'); return; }
@@ -1052,45 +1217,52 @@ $('#btnSave').onclick=async()=>{
   if (tipo==='Salida' && !sol && !SIGS.RESIDENTE){ toast('Falta la firma del residente.','bad'); needSig(); return; }
   if (tipo==='Retorno' && !SIGS.ENCARGADO && !SIGS.RESIDENTE){ toast('Falta la firma del encargado de obra o del residente.','bad'); needSig(); return; }
   if (!window.jspdf){ toast('No cargó el generador de PDF. Revisa la conexión.','bad'); return; }
-  if (tipo==='Retorno' && LINES.some(l=>l.cant>saldoEn(obra,l.codigo)) && $('#btnSave').dataset.ok!==folio){ $('#btnSave').dataset.ok=folio; toast('Hay renglones que regresan más de lo que salió. Toca «Guardar» otra vez para confirmar.','bad'); return; }
-  const F = toSerial(fecha), quien = USER.name ? up(USER.name) : (USER.email||'demo');
+  if (tipo==='Retorno' && LINES.some(l=>LINES.filter(x=>x.codigo===l.codigo).reduce((t,x)=>t+x.cant,0)>saldoEn(obra,l.codigo)) && $('#btnSave').dataset.ok!==folio){ $('#btnSave').dataset.ok=folio; toast('Hay renglones que regresan más de lo que salió. Toca «Guardar» otra vez para confirmar.','bad'); return; }
+  const b=$('#btnSave'); if (b.disabled) return; b.disabled=true; b.textContent='Guardando…';
+  const fin = () => { b.disabled=false; paintModo(); };
+  if (tipo==='Salida' && !sol){
+    try {
+      if (SURTIR) try { await revisaVale({table:T.va, key:folio, antes:SURTIR.antes, obj:{}}, '-'); } catch(e){ if (!esTemporal(e)) throw e; }
+      const f = await faltaStock(LINES); if (f.length){ fin(); toast('No hay existencia suficiente: '+f.map(x=>`${x.n} (pide ${x.q}, hay ${x.hay})`).join(', ')+'. Corrige la cantidad o ajusta el stock en Catálogo.','bad'); return; } }
+    catch(e){ fin(); toast('No se guardó: '+e.message,'bad'); if (SURTIR && e.definitivo){ await reload(); resetVale(); show('vales'); } return; }
+  }
+  const F = toSerial(fecha), quien = USER.name ? up(USER.name) : (USER.email||'demo'), ref = nuevaRef();
   const notaMov = [nota, resi?'Residente: '+resi:'', chofer?'Chofer: '+chofer:''].filter(Boolean).join(' · ');
   const lines = LINES.map(l=>({...l, sol: tipo==='Retorno' ? l.cant : (l.sol ?? l.cant), cant: sol ? 0 : l.cant}));
-  const uSol = lines.reduce((s,l)=>s+l.sol,0), uEnv = lines.reduce((s,l)=>s+l.cant,0);
-  const estado = sol ? 'Solicitado' : tipo==='Retorno' ? 'Recibido' : (lines.every(l=>l.cant>=l.sol) ? 'Surtido completo' : 'Surtido parcial');
-  const detalle = JSON.stringify(lines.map(l=>({c:l.codigo, m:l.material, k:l.cat, u:l.unidad||'PZA', s:l.sol, e:l.cant, st:tipo==='Retorno'?(l.estado||'BUENO'):undefined})));
+  // Al surtir una solicitud, el detalle acumula lo entregado antes más lo de ahora.
+  const total = !SURTIR ? lines : (()=>{ const T0 = SURTIR.lines.map(l=>({...l})); for (const l of lines){ const b0 = T0.find(x=>x.codigo===l.codigo); if (b0) b0.cant += l.cant; else T0.push({...l}); } return T0; })();
+  const uSol = total.reduce((s,l)=>s+l.sol,0), uEnv = total.reduce((s,l)=>s+l.cant,0);
+  const estado = sol ? 'Solicitado' : tipo==='Retorno' ? 'Recibido' : (total.every(l=>l.cant>=l.sol) ? 'Surtido completo' : 'Surtido parcial');
+  const detalle = JSON.stringify(total.map(l=>({c:l.codigo, m:l.material, k:l.cat, u:l.unidad||'PZA', s:l.sol, e:l.cant, st:tipo==='Retorno'?(l.estado||'BUENO'):undefined})));
   const sg = tipo==='Salida' ? 1 : -1;
-  const rows = sol ? [] : lines.filter(l=>l.cant>0).map(l=>({Fecha:F, Tipo:tipo, Obra:obra, Codigo:l.codigo, Material:l.material, Categoria:l.cat, Cantidad:l.cant, CantidadNeta:sg*l.cant, Responsable:resp, Vale:folio, Nota:notaMov, Origen:'App móvil · '+(USER.email||'demo')}));
+  const rows = sol ? [] : lines.filter(l=>l.cant>0).map(l=>({Fecha:F, Tipo:tipo, Obra:obra, Codigo:l.codigo, Material:l.material, Categoria:l.cat, Cantidad:l.cant, CantidadNeta:sg*l.cant, Responsable:resp, Vale:folio, Nota:notaMov, Origen:'App móvil · '+(USER.email||'demo')+' · Ref '+ref}));
+  if (tipo==='Retorno') rows.push(...filasRepar(lines.filter(malEstado), 1, {F, resp, folio, ref, nota:'de '+obra}));
   const v = {tipo, modo: sol?'sol':'surtir', folio, fecha, obra, resp, resi, chofer, nota, estado, lines, sigs:{...SIGS}, user:USER.email||USER.name||'demo', ref:SURTIR};
-  const pdfBlob = valePdf(v).output('blob'), pdfName = folio+(sol?'-solicitud':'')+'.pdf';
+  if (SURTIR && SURTIR.nEnt) v.nota = [`Entrega ${SURTIR.nEnt+1}: las cantidades solicitadas son lo que faltaba por surtir`, nota].filter(Boolean).join(' · ');
+  const pdfBlob = valePdf(v).output('blob'), pdfName = folio+(sol?'-solicitud':SURTIR?'-entrega'+(SURTIR.nEnt+1)+'-'+ref:'')+'.pdf';
   const evPdf = {Fecha:F, Obra:obra, Tipo: sol ? 'Solicitud de herramienta firmada' : tipo==='Salida'?'Vale de alta firmado':'Vale de baja firmado', Vale:folio, Nota:'Firmas: '+Object.values(SIGS).map(x=>x.name).join(', '), NombreArchivo:pdfName, TipoContenido:'application/pdf', URL:''};
-  const evFoto = PHOTO ? {Fecha:F, Obra:obra, Tipo:'Foto de herramienta', Vale:folio, Nota:nota, NombreArchivo:folio+'.jpg', TipoContenido:'image/jpeg', URL:''} : null;
+  const fotoName = folio+(SURTIR?'-'+ref:'')+'.jpg';
+  const evFoto = PHOTO ? {Fecha:F, Obra:obra, Tipo:'Foto de herramienta', Vale:folio, Nota:nota, NombreArchivo:fotoName, TipoContenido:'image/jpeg', URL:''} : null;
   const valeRow = {Folio:folio, Fecha:F, Tipo:tipo, Estado:estado, Obra:obra, Encargado:resp, Residente:resi, Chofer:chofer, Solicito: (sol ? (SIGS.SOLICITA?.name||quien) : quien) + (USER.email ? ' · '+USER.email : ''), FechaSolicitud:F, Surtio: sol ? '' : quien, FechaSurtido: sol ? '' : toSerial(today()), Renglones:lines.length, UnidadesSolicitadas:uSol, UnidadesSurtidas:uEnv, PDFSolicitud:'', PDF:'', Nota:nota, Detalle:detalle};
-  const surtPatch = SURTIR ? {Estado:estado, Chofer:chofer, Surtio:quien, FechaSurtido:toSerial(today()), UnidadesSurtidas:uEnv, Detalle:detalle, Nota:[SURTIR.nota, nota].filter(Boolean).join(' · ')} : null;
-  const b=$('#btnSave'); b.disabled=true; b.textContent='Guardando…';
+  const surtPatch = SURTIR ? {Estado:estado, Chofer:chofer, Surtio:quien, FechaSurtido:toSerial(today()), UnidadesSolicitadas:uSol, UnidadesSurtidas:uEnv, Detalle:detalle, Nota:[SURTIR.nota, nota].filter(Boolean).join(' · ')} : null;
   if (resi){ const m=ls.get('ga_resi',{}); m[obra]=resi; ls.set('ga_resi',m); }
-  const done = (off) => showDone(pdfBlob, pdfName, folio, lines.length, off, sol);
   try {
-    const url = await Store.upload(pdfBlob, pdfName, 'Vales firmados'); evPdf.URL = url; await Store.add(T.ev,[evPdf]);
-    if (sol) valeRow.PDFSolicitud = url; else if (SURTIR) surtPatch.PDF = url; else valeRow.PDF = url;
-    if (PHOTO){ evFoto.URL = await Store.upload(PHOTO, folio+'.jpg'); await Store.add(T.ev,[evFoto]); }
-    if (rows.length) await Store.add(T.mov, rows);
-    if (SURTIR){ const t = await Store.load(T.va); DB[T.va]=t; const row=t.rows.find(r=>String(r.Folio)===String(folio)); if (row) await Store.patch(T.va, row, surtPatch); }
-    else await Store.add(T.va, [valeRow]);
-    done(false);
-  } catch(e){
-    const job = {adds:[], files:[{name:pdfName, folder:'Vales firmados', data:await blobToDataUrl(pdfBlob), ev:evPdf}]};
+    const job = {ref, folio, adds:[], files:[{name:pdfName, folder:'Vales firmados', data:await blobToDataUrl(pdfBlob), ev:evPdf}]};
+    if (PHOTO) job.files.push({name:fotoName, folder:'Evidencias herramienta', data:await blobToDataUrl(PHOTO), ev:evFoto});
     if (rows.length) job.adds.push({table:T.mov, rows});
-    if (SURTIR) job.patch = {table:T.va, key:folio, obj:surtPatch}; else job.adds.push({table:T.va, rows:[valeRow]});
-    if (PHOTO) job.files.push({name:folio+'.jpg', folder:'Evidencias herramienta', data:await blobToDataUrl(PHOTO), ev:evFoto});
-    QUEUE.push(job); if (!ls.set('ga_queue', QUEUE)){ job.files = job.files.slice(0,1); if(!ls.set('ga_queue', QUEUE)){ job.files=[]; ls.set('ga_queue', QUEUE); } }
-    paintQueue(); done(true);
+    if (SURTIR) job.patch = {table:T.va, key:folio, obj:surtPatch, antes:SURTIR.antes, entrega:{f:today(), q:quien, u:lines.reduce((s,l)=>s+l.cant,0)}};
+    else job.adds.push({table:T.va, rows:[valeRow]});
+    const res = await guardarJob(job);
+    showDone(pdfBlob, pdfName, folio, lines.length, res.ok ? null : res, sol);
+  } catch(e){
+    toast(e.message,'bad'); const surt = !!SURTIR; await reload(); if (surt && e.definitivo){ resetVale(); show('vales'); }
   }
-  b.disabled=false; paintModo();
+  fin();
 };
 function showDone(blob, name, folio, n, offline, sol){
+  const aviso = !offline ? '' : offline.error ? 'Quedó incompleto: '+offline.error+' Revísalo en el menú, «Vales por enviar».' : offline.est==='ok' ? '' : offline.est==='sinFoto' ? 'El teléfono no tiene espacio para la foto: no cierres la app hasta recuperar señal.' : 'El teléfono no tiene espacio para guardar los archivos. Descarga el PDF ahora y no cierres la app hasta recuperar señal.';
   const sh=document.createElement('div'); sh.className='sheet';
-  sh.innerHTML=`<div class="in" style="text-align:center"><div class="done-ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17l9-10"/></svg></div><h3>${sol?'Solicitud':'Vale'} ${esc(folio)} ${offline?'guardado en el teléfono':'guardado'}</h3><p class="note" style="margin:0 0 14px">${n} renglones · PDF firmado ${offline?'pendiente de enviar a SharePoint al recuperar señal':(Store===DemoStore?'generado (modo demostración, no se sube a SharePoint)':'guardado en SharePoint, carpeta «Vales firmados»')}.</p><div class="actions" style="flex-direction:column"><button class="btn pri" data-a="share">Compartir o descargar PDF</button><button class="btn ghost" data-a="ok">Listo</button></div></div>`;
+  sh.innerHTML=`<div class="in" style="text-align:center"><div class="done-ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17l9-10"/></svg></div><h3>${sol?'Solicitud':'Vale'} ${esc(folio)} ${offline?'guardado en el teléfono':'guardado'}</h3><p class="note" style="margin:0 0 14px">${n} renglones · PDF firmado ${offline?'pendiente de enviar a SharePoint al recuperar señal':(Store===DemoStore?'generado (modo demostración, no se sube a SharePoint)':'guardado en SharePoint, carpeta «Vales firmados»')}.</p>${aviso?`<p class="note" style="margin:0 0 14px;color:var(--red);font-weight:600">${esc(aviso)}</p>`:''}<div class="actions" style="flex-direction:column"><button class="btn pri" data-a="share">Compartir o descargar PDF</button><button class="btn ghost" data-a="ok">Listo</button></div></div>`;
   sh.onclick=async e=>{ const a=e.target.dataset.a; if(a==='share'){ await sharePdfBlob(blob, name); } if(a==='ok'){ sh.remove(); resetVale(); await reload(); show('vales'); } };
   document.body.appendChild(sh);
 }
@@ -1150,13 +1322,13 @@ function buildVales(){
   for (const r of (DB[T.va]?.rows||[])){
     const f = String(r.Folio||''); if (!f) continue; known.add(f);
     const lines = parseDet(r.Detalle).map(l=>({codigo:l.c||'', material:l.m||'', cat:l.k||'', unidad:l.u||'PZA', sol:num(l.s), cant:num(l.e), estado:l.st||''}));
-    out.push({k:f, folio:f, fecha:toISO(r.Fecha), tipo:r.Tipo||'Salida', estado:r.Estado||'', obra:up(r.Obra), resp:up(r.Encargado), resi:up(r.Residente), chofer:up(r.Chofer), solicito:r.Solicito||'', fsol:toISO(r.FechaSolicitud), surtio:r.Surtio||'', fsur:toISO(r.FechaSurtido), pdf:r.PDF||'', pdfSol:r.PDFSolicitud||'', nota:r.Nota||'', lines, origen:'app', row:r,
+    out.push({k:f, folio:f, fecha:toISO(r.Fecha), tipo:r.Tipo||'Salida', estado:r.Estado||'', entregas:parseDet(r.Entregas), obra:up(r.Obra), resp:up(r.Encargado), resi:up(r.Residente), chofer:up(r.Chofer), solicito:r.Solicito||'', fsol:toISO(r.FechaSolicitud), surtio:r.Surtio||'', fsur:toISO(r.FechaSurtido), pdf:r.PDF||'', pdfSol:r.PDFSolicitud||'', nota:r.Nota||'', lines, origen:'app', row:r,
       uSol: lines.length ? lines.reduce((s,l)=>s+l.sol,0) : num(r.UnidadesSolicitadas), uEnv: lines.length ? lines.reduce((s,l)=>s+l.cant,0) : num(r.UnidadesSurtidas)});
   }
   const ev = new Map(); (DB[T.ev]?.rows||[]).forEach(e=>{ if (e.Vale && /pdf/i.test(e.TipoContenido||'')) ev.set(String(e.Vale)+(/Solicitud/i.test(e.Tipo||'')?'#s':''), e.URL); });
   const g = new Map();
   for (const m of (DB[T.mov]?.rows||[])){
-    const f = String(m.Vale||''); if (f && known.has(f)) continue;
+    const f = String(m.Vale||''); if ((f && known.has(f)) || up(m.Obra)===REP) continue;
     const tp = String(m.Tipo||'').toLowerCase().startsWith('ret') || num(m.CantidadNeta)<0 ? 'Retorno' : 'Salida';
     const k = f || ('H-'+toISO(m.Fecha).replace(/-/g,'')+'-'+up(m.Obra)+'-'+tp+'-'+up(m.Responsable));
     if (!g.has(k)) g.set(k, {k, folio: f || 'Sin folio', fecha:toISO(m.Fecha), tipo:tp, estado:'H', obra:up(m.Obra), resp:up(m.Responsable), resi:pickNota(m.Nota,'Residente'), chofer:pickNota(m.Nota,'Chofer'), solicito:'', surtio:'', pdf: f ? (ev.get(f)||'') : '', pdfSol:'', nota:'', lines:[], origen: /App móvil/.test(m.Origen||'') ? 'app' : 'historico', uSol:0, uEnv:0});
@@ -1183,8 +1355,8 @@ function renderVales(){
   const pend = VALES.filter(v=>v.estado==='Solicitado'), parc = VALES.filter(v=>v.estado==='Surtido parcial');
   const mes = today().slice(0,7), delMes = VALES.filter(v=>(v.fecha||'').startsWith(mes) && v.estado!=='Cancelado');
   $('#vaKpis').innerHTML = kpi('Solicitudes por surtir', pend.length, pend.reduce((s,v)=>s+v.uSol,0)+' unidades pedidas', pend.length?'warn':'') + kpi('Surtidos parciales', parc.length, parc.reduce((s,v)=>s+(v.uSol-v.uEnv),0)+' unidades sin surtir', parc.length?'alert':'') + kpi('Vales este mes', delMes.length, delMes.filter(v=>v.tipo==='Salida').length+' salidas · '+delMes.filter(v=>v.tipo==='Retorno').length+' retornos') + kpi('Total registrados', VALES.length.toLocaleString('es-MX'), 'incluye histórico');
-  $('#vaPendCard').hidden = !pend.length; $('#vaPendN').textContent = pend.length ? pend.length+' pendientes' : '';
-  $('#vaPend').innerHTML = pend.map(valeLi).join('');
+  const porS = [...pend, ...parc.filter(v=>v.row)]; $('#vaPendCard').hidden = !porS.length; $('#vaPendN').textContent = porS.length ? porS.length+' pendientes' : '';
+  $('#vaPend').innerHTML = porS.slice(0,30).map(valeLi).join('');
   const L = valesFiltrados();
   $('#vaN').textContent = L.length.toLocaleString('es-MX')+' vales';
   $('#vaList').innerHTML = L.slice(0, VA_LIM).map(valeLi).join('') || '<li class="empty">Ningún vale coincide con el filtro.</li>';
@@ -1214,26 +1386,27 @@ function openVale(k){
     <table class="vtab"><thead><tr><th>Material</th>${showSol?'<th>Solicitado</th>':''}<th>${sal?'Enviado':'Recibido'}</th>${showSol&&v.estado!=='Solicitado'?'<th>Faltó</th>':''}</tr></thead><tbody>${rowsH}</tbody></table>
     <p class="note" style="margin:8px 0 12px">${v.lines.length} renglones · ${showSol?`solicitado ${v.uSol} · `:''}${v.estado==='Solicitado'?'pendiente de surtir':(sal?'enviado ':'recibido ')+v.uEnv} unidades</p>
     <div class="actions" style="flex-direction:column">
-      ${v.pdf?`<button class="btn pri" data-a="pdf">Abrir PDF firmado (SharePoint)</button>`:''}
+      ${v.pdf?`<button class="btn pri" data-a="pdf">Abrir PDF firmado${(v.entregas||[]).length>1?' · última entrega':''} (SharePoint)</button>`:''}
+      ${(v.entregas||[]).slice(0,-1).map((e,i)=>e.pdf?`<button class="btn" data-a="ent" data-i="${i}">PDF entrega ${i+1} · ${fmtD(e.f)} · ${num(e.u)} unid.</button>`:'').join('')}
       ${v.pdfSol?`<button class="btn" data-a="pdfsol">Abrir PDF de la solicitud firmada</button>`:''}
       <button class="btn ${v.pdf?'':'pri'}" data-a="copy">${v.origen==='historico'?'Descargar PDF (reimpresión histórica)':'Descargar copia en PDF'}</button>
-      ${v.estado==='Solicitado' && can('surtir')?`<button class="btn red" data-a="surtir">Surtir esta solicitud</button>`:''}${v.estado==='Solicitado' && (can('cancelar') || (USER.email && String(v.solicito).toLowerCase().includes(String(USER.email).toLowerCase())))?`<button class="btn" data-a="cancel">Cancelar solicitud</button>`:''}
+      ${v.row && ['Solicitado','Surtido parcial'].includes(v.estado) && can('surtir')?`<button class="btn red" data-a="surtir">${v.estado==='Solicitado'?'Surtir esta solicitud':'Surtir lo pendiente ('+(v.uSol-v.uEnv)+')'}</button>`:''}${v.estado==='Solicitado' && (can('cancelar') || (USER.email && String(v.solicito).toLowerCase().includes(String(USER.email).toLowerCase())))?`<button class="btn" data-a="cancel">Cancelar solicitud</button>`:''}
       <button class="btn ghost" data-a="x">Cerrar</button>
     </div></div>`;
   sh.onclick = async e => { const a = e.target.dataset.a; if (e.target===sh || a==='x'){ sh.remove(); return; }
-    if (a==='pdf' || a==='pdfsol'){ const u = a==='pdf' ? v.pdf : v.pdfSol; if (/^#demo/.test(u)){ toast('En modo demostración el PDF no se sube a SharePoint. Usa «Descargar copia».','bad'); return; } window.open(u, '_blank', 'noopener'); }
+    if (a==='pdf' || a==='pdfsol' || a==='ent'){ const u = a==='pdf' ? v.pdf : a==='ent' ? v.entregas[+e.target.dataset.i].pdf : v.pdfSol; if (/^#demo/.test(u)){ toast('En modo demostración el PDF no se sube a SharePoint. Usa «Descargar copia».','bad'); return; } window.open(u, '_blank', 'noopener'); }
     if (a==='copy'){ if (!window.jspdf){ toast('No cargó el generador de PDF. Revisa la conexión.','bad'); return; } const data = valeToPdfData(v); if (v.estado==='Solicitado'){ data.modo='sol'; data.copia='Copia sin firmas de la solicitud'; } await sharePdf(valePdf(data), String(v.folio).replace(/[^\w-]+/g,'_')+(v.origen==='historico'?'_reimpresion':'_copia')+'.pdf'); }
     if (a==='surtir'){ sh.remove(); startSurtir(v); }
     if (a==='cancel'){ const btn=e.target; if (btn.dataset.arm!=='1'){ btn.dataset.arm='1'; btn.textContent='¿Seguro? Tocar otra vez para cancelar'; return; }
-      btn.disabled=true; try { BOOT = !can('cancelar'); await Store.patch(T.va, v.row, {Estado:'Cancelado', Surtio:(USER.name?up(USER.name):USER.email)||'', FechaSurtido:toSerial(today()), Nota:[v.nota,'Cancelada'].filter(Boolean).join(' · ')}); BOOT=false; sh.remove(); toast('Solicitud cancelada.','ok'); await reload(); renderVales(); } catch(err){ BOOT=false; btn.disabled=false; toast('No se pudo cancelar: '+err.message,'bad'); } }
+      btn.disabled=true; try { const {row} = await revisaVale({table:T.va, key:v.folio, antes:{estado:String(v.row.Estado), detalle:String(v.row.Detalle)}, obj:{}}, '-'); BOOT = !can('cancelar'); await Store.patch(T.va, row, {Estado:'Cancelado', Surtio:(USER.name?up(USER.name):USER.email)||'', FechaSurtido:toSerial(today()), Nota:[v.nota,'Cancelada'].filter(Boolean).join(' · ')}); BOOT=false; sh.remove(); toast('Solicitud cancelada.','ok'); await reload(); renderVales(); } catch(err){ BOOT=false; btn.disabled=false; toast('No se pudo cancelar: '+err.message,'bad'); } }
   };
   document.body.appendChild(sh);
 }
 function startSurtir(v){
   resetVale(); tipo='Salida'; modo='surtir'; $$('#segTipo button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.v==='Salida')); $('#segTipo').classList.remove('ret'); $('#btnLoadPend').hidden=true;
-  SURTIR = {folio:v.folio, obra:v.obra, fecha:v.fsol||v.fecha, solicito:v.solicito, nota:v.nota};
+  SURTIR = {folio:v.folio, obra:v.obra, fecha:v.fsol||v.fecha, solicito:v.solicito, nota:v.nota, lines:v.lines, nEnt: v.estado==='Surtido parcial' ? Math.max(1,(v.entregas||[]).length) : 0, antes:{estado:String(v.row.Estado), detalle:String(v.row.Detalle)}};
   $('#vFolio').value = v.folio; $('#vObra').value = v.obra; $('#vResp').value = v.resp; $('#vResi').value = v.resi; $('#vChofer').value = v.chofer||'';
-  LINES = v.lines.map(l=>{ const m = MAT.get(String(l.codigo)); const disp = m ? enTaller(m) : l.sol; return {codigo:l.codigo, material:l.material, cat:l.cat, unidad:l.unidad||'PZA', sol:l.sol, cant:Math.min(l.sol, Math.max(0,disp)), estado:'BUENO'}; });
+  LINES = v.lines.filter(l=>l.sol>l.cant).map(l=>{ const m = MAT.get(String(l.codigo)), pend = l.sol-l.cant; return {codigo:l.codigo, material:l.material, cat:l.cat, unidad:l.unidad||'PZA', prev:l.cant, sol:pend, cant:Math.min(pend, m ? enTaller(m) : 0), estado:'BUENO'}; });
   paintModo(); show('vale');
   if (LINES.some(l=>l.cant<l.sol)) toast('Algunos renglones se ajustaron a lo que hay en taller. Revisa las cantidades enviadas.');
 }
@@ -1837,19 +2010,141 @@ $('#btnAlta').onclick=async()=>{
   if(!(st>=0)){ toast('El stock debe ser 0 o mayor.','bad'); return; }
   if(MAT.has(cod)){ toast('El código '+cod+' ya existe.','bad'); return; }
   if(MATD.has(des)){ toast('Ya existe un material con esa descripción.','bad'); return; }
-  try{ await Store.add(T.mat,[{Codigo:cod, Descripcion:des, Categoria:cat, StockTotal:st}]); await Store.add(T.aj,[{Fecha:toSerial(today()), Codigo:cod, Material:des, StockAnterior:0, StockNuevo:st, Motivo:'Alta de material'}]); ['#nDes','#nCod'].forEach(s=>$(s).value=''); $('#nStock').value=0; await reload(); toast('Material '+cod+' dado de alta.','ok'); }
+  try{ await Store.add(T.mat,[{Codigo:cod, Descripcion:des, Categoria:cat, StockTotal:st}]); await Store.add(T.aj,[{Fecha:toSerial(today()), Codigo:cod, Material:des, StockAnterior:0, StockNuevo:st, Motivo:'Alta de material', Usuario:quienSoy()}]); ['#nDes','#nCod'].forEach(s=>$(s).value=''); $('#nStock').value=0; await reload(); toast('Material '+cod+' dado de alta.','ok'); }
   catch(e){ toast('No se guardó: '+e.message,'bad'); }
 };
 $('#aMat').oninput=()=>{ const m=pickMat($('#aMat').value); $('#aAct').innerHTML = m?`Stock total ${num(m.StockTotal)} · en taller ${enTaller(m)} · <span class="code">${esc(m.Codigo)}</span>`:''; };
 $('#btnAjuste').onclick=async()=>{
-  const m=pickMat($('#aMat').value), t=$('#aTipo').value, n=parseInt($('#aCant').value,10), mot=$('#aMot').value.trim();
+  let m=pickMat($('#aMat').value); const t=$('#aTipo').value, n=parseInt($('#aCant').value,10), mot=$('#aMot').value.trim();
   if(!m){ toast('Elige un material.','bad'); return; } if(!(n>=0)){ toast('Escribe una cantidad válida.','bad'); return; } if(!mot){ toast('Escribe el motivo.','bad'); return; }
+  try { DB[T.mat] = await Store.load(T.mat); compute(); m = MAT.get(String(m.Codigo)); if (!m) throw new Error('el material ya no está en el catálogo'); } catch(e){ toast('No se guardó: '+e.message,'bad'); return; }
   const ant=num(m.StockTotal), nuevo = t==='sumar'?ant+n : t==='restar'?ant-n : n;
   if(nuevo<0){ toast('El stock no puede quedar negativo.','bad'); return; }
-  try{ await Store.patch(T.mat, m, {StockTotal:nuevo}); await Store.add(T.aj,[{Fecha:toSerial(today()), Codigo:m.Codigo, Material:m.Descripcion, StockAnterior:ant, StockNuevo:nuevo, Motivo:mot}]); ['#aMat','#aCant','#aMot'].forEach(s=>$(s).value=''); $('#aAct').innerHTML=''; await reload(); toast(`${m.Descripcion}: ${ant} → ${nuevo}`,'ok'); }
+  try{ await Store.patch(T.mat, m, {StockTotal:nuevo}); await Store.add(T.aj,[{Fecha:toSerial(today()), Codigo:m.Codigo, Material:m.Descripcion, StockAnterior:ant, StockNuevo:nuevo, Motivo:mot, Usuario:quienSoy()}]); ['#aMat','#aCant','#aMot'].forEach(s=>$(s).value=''); $('#aAct').innerHTML=''; await reload(); toast(`${m.Descripcion}: ${ant} → ${nuevo}`,'ok'); }
   catch(e){ toast('No se guardó: '+e.message,'bad'); }
 };
-$('#btnObra').onclick=async()=>{ const n=up($('#oNom').value); if(!n){ toast('Escribe el nombre de la obra.','bad'); return; } if(DB[T.obr].rows.some(r=>up(r.Obra)===n)){ toast('Esa obra ya existe.','bad'); return; } try{ await Store.add(T.obr,[{Obra:n, Estado:'Activa'}]); $('#oNom').value=''; await reload(); toast('Obra '+n+' agregada.','ok'); }catch(e){ toast('No se guardó: '+e.message,'bad'); } };
+$('#btnObra').onclick=async()=>{ const n=up($('#oNom').value); if(!n){ toast('Escribe el nombre de la obra.','bad'); return; } if(n===REP){ toast('Ese nombre está reservado para la herramienta en reparación.','bad'); return; } if(DB[T.obr].rows.some(r=>up(r.Obra)===n)){ toast('Esa obra ya existe.','bad'); return; } try{ await Store.add(T.obr,[{Obra:n, Estado:'Activa'}]); $('#oNom').value=''; await reload(); toast('Obra '+n+' agregada.','ok'); }catch(e){ toast('No se guardó: '+e.message,'bad'); } };
+
+/* ---------------- Reparación y bajas definitivas ----------------
+   «En reparación» se lleva como una ubicación más dentro de HER_Movimientos, así la fórmula stock − Σ movimientos no cambia. */
+const quienSoy = () => (USER.name?up(USER.name):'demo') + (USER.email?' · '+USER.email:'');
+const filasRepar = (ls0, sg, o) => ls0.map(l=>({Fecha:o.F, Tipo:sg>0?'Salida':'Retorno', Obra:REP, Codigo:l.codigo, Material:l.material, Categoria:l.cat, Cantidad:l.cant, CantidadNeta:sg*l.cant, Responsable:o.resp, Vale:o.folio, Nota:[l.estado, o.nota].filter(Boolean).join(' · '), Origen:'App móvil · '+(USER.email||'demo')+' · Ref '+o.ref}));
+function renderReparacion(){
+  $('#rpaN').textContent = REPAR.length ? REPAR.reduce((s,r)=>s+r.saldo,0)+' unidades' : '';
+  $('#rpaList').innerHTML = REPAR.map(r=>`<li><div class="main"><div class="t1">${esc(r.material)}</div><div class="t2"><span class="code">${esc(r.codigo)}</span> · desde ${fmtD(r.ultima)}</div><div class="actions" style="margin-top:8px"><button class="btn sm" data-r="${esc(r.codigo)}">Ya se reparó</button>${can('baja')?`<button class="btn sm ghost" data-b="${esc(r.codigo)}">Baja definitiva</button>`:''}</div></div><div class="num">${r.saldo}<small>unidades</small></div></li>`).join('') || '<li class="empty">No hay herramienta en reparación.</li>';
+  $$('#rpaList [data-r]').forEach(b=>b.onclick=()=>moverRepar(b.dataset.r, 'ok')); $$('#rpaList [data-b]').forEach(b=>b.onclick=()=>moverRepar(b.dataset.b, 'baja'));
+}
+function moverRepar(cod, que){
+  const it = REPAR.find(r=>String(r.codigo)===String(cod)); if (!it) return;
+  formSheet((que==='ok'?'Regresar a taller · ':'Baja definitiva · ')+esc(it.material), [{k:'n', l:`Cantidad (hay ${it.saldo} en reparación)`, type:'number', v:it.saldo}, {k:'m', l: que==='ok' ? 'Qué se reparó' : 'Motivo de la baja definitiva (se descuenta del stock)', type:'textarea'}], async v => {
+    if (que==='ok' ? !can('inventario') : !can('baja')){ toast('Tu rol no permite esta operación.','bad'); return false; }
+    const n = Number(v.n); if (!v.m){ toast('Escribe el motivo.','bad'); return false; }
+    DB[T.mov] = await Store.load(T.mov); DB[T.mat] = await Store.load(T.mat); compute();
+    const hay = enRepar(cod), m = MAT.get(String(cod));
+    if (!Number.isInteger(n) || n<1 || n>hay){ toast('La cantidad debe ser entre 1 y '+hay+'.','bad'); return false; }
+    if (!m) throw new Error('el material ya no está en el catálogo');
+    const ref = nuevaRef(), folio = (que==='ok'?'R-':'B-')+newFolio().slice(2);
+    if (que==='baja'){ const ant = num(m.StockTotal); if (ant<n) throw new Error('el stock registrado ('+ant+') es menor que la baja'); await Store.patch(T.mat, m, {StockTotal:ant-n});
+      try { await Store.add(T.aj, [{Fecha:toSerial(today()), Codigo:m.Codigo, Material:m.Descripcion, StockAnterior:ant, StockNuevo:ant-n, Motivo:'Baja definitiva '+folio+' · '+v.m, Usuario:quienSoy()}]); } catch(e){ toast('La baja se descontó, pero no se guardó en el historial de ajustes: '+e.message,'bad'); } }
+    const res = await guardarJob({ref, folio, files:[], adds:[{table:T.mov, rows:filasRepar([{codigo:m.Codigo, material:m.Descripcion, cat:m.Categoria, cant:n}], -1, {F:toSerial(today()), resp:up(USER.name)||'DEMO', folio, ref, nota:(que==='ok'?'Reparada: ':'Baja definitiva: ')+v.m})}]});
+    await reload(); toast((que==='ok'?'Regresó a taller: ':'Baja definitiva: ')+n+' '+m.Descripcion+(res.ok?'':' (pendiente de enviar)'),'ok');
+  });
+}
+$('#btnRepar').onclick = () => formSheet('Enviar a reparación', [{k:'c', l:'Material', list:'dlMat'}, {k:'n', l:'Cantidad', type:'number', v:1}, {k:'m', l:'Qué le pasó', type:'textarea'}], async v => {
+  const m = pickMat(v.c), n = Number(v.n); if (!can('inventario')){ toast('Tu rol no permite esta operación.','bad'); return false; }
+  if (!m){ toast('Elige un material del catálogo.','bad'); return false; } if (!Number.isInteger(n) || n<1){ toast('Escribe una cantidad válida.','bad'); return false; } if (!v.m){ toast('Escribe qué le pasó.','bad'); return false; }
+  const f = await faltaStock([{codigo:m.Codigo, cant:n}]); if (f.length){ toast('Solo hay '+f[0].hay+' en taller.','bad'); return false; }
+  const ref = nuevaRef(), folio = 'R-'+newFolio().slice(2);
+  const res = await guardarJob({ref, folio, files:[], adds:[{table:T.mov, rows:filasRepar([{codigo:m.Codigo, material:m.Descripcion, cat:m.Categoria, cant:n, estado:'DAÑADO'}], 1, {F:toSerial(today()), resp:up(USER.name)||'DEMO', folio, ref, nota:v.m})}]});
+  await reload(); toast('En reparación: '+n+' '+m.Descripcion+(res.ok?'':' (pendiente de enviar)'),'ok');
+});
+
+/* ---------------- Requerimientos a Compras ----------------
+   Alerta dentro de la app + correo desde la cuenta Microsoft 365 de quien solicita (Microsoft Graph, Mail.Send). Sin Power Automate. */
+const RQ_ABIERTO = ['Enviado','En proceso'];
+const rqCls = e => ({'Enviado':'amber','En proceso':'blue','Surtido':'green','Rechazado':'gray'})[e] || 'gray';
+const RQ = () => (DB[T.rq]?.rows||[]).filter(r=>r.Folio && (can('atender') || can('requerir'))).slice().sort((a,b)=>String(b.Folio).slice(3).localeCompare(String(a.Folio).slice(3)));
+const cfgVal = k => String((DB[T.cf]?.rows||[]).find(r=>r.Clave===k)?.Valor||'').trim();
+/* Primero el correo configurado en el libro (HER_Config); si no hay, los usuarios activos con rol Compras. */
+function correosCompras(){
+  const c = cfgVal('CorreoCompras').split(/[\s,;]+/).filter(x=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)); if (c.length) return c;
+  return (DB[T.us]?.rows||[]).filter(r=>activo(r) && rolHerDe(r)==='Compras').map(r=>String(r.Correo).trim());
+}
+function editCorreoCompras(){
+  formSheet('Correo de Compras', [{k:'c', l:'Correos que reciben los requerimientos (separados por coma)', v:cfgVal('CorreoCompras')}], async v => {
+    const L = v.c.split(/[\s,;]+/).filter(Boolean); if (L.some(x=>!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x))){ toast('Hay un correo que no es válido.','bad'); return false; }
+    DB[T.cf] = await Store.load(T.cf); const f = DB[T.cf].rows.find(r=>r.Clave==='CorreoCompras'), o = {Valor:L.join(', '), ModificadoPor:quienSoy()+' · '+fmtD(today())};
+    if (f) await Store.patch(T.cf, f, o); else await Store.add(T.cf, [{Clave:'CorreoCompras', ...o}]);
+    DB[T.cf] = await Store.load(T.cf); renderReq(); toast('Guardado.','ok');
+  });
+}
+const rqLi = r => `<li class="tap" data-rq="${esc(r.Folio)}"><div class="main"><div class="t1">${num(r.Renglones)} material(es) · ${num(r.Unidades)} unidades</div><div class="t2">${fmtD(toISO(r.Fecha))} · ${esc(r.Folio)}${r.Obra?' · '+esc(r.Obra):''} · ${esc(String(r.Solicito||'').split(' · ')[0])}</div></div><div class="num"><span class="pill ${rqCls(r.Estado)}">${esc(r.Estado)}</span></div></li>`;
+function renderReq(){
+  const L = RQ(), ab = L.filter(r=>RQ_ABIERTO.includes(r.Estado)), at = can('atender') ? ab : [];
+  $('#rqList').innerHTML = L.slice(0,60).map(rqLi).join('') || '<li class="empty">Sin requerimientos.</li>'; $('#rqN').textContent = ab.length ? ab.length+' abiertos' : '';
+  $('#btnReqNew').hidden = !can('requerir'); $('#btnReqAuto').hidden = !can('requerir') || !calcCompras().comprar.length;
+  const c = correosCompras(); $('#rqPara').textContent = c.length ? 'El aviso llega por correo a: '+c.join(', ')+'.' : 'Todavía no hay correo de Compras. El administrador lo captura en el menú, «Correo de Compras».';
+  const nu = at.filter(r=>r.Estado==='Enviado').length; $('#rqBadge').hidden = !nu; $('#rqBadge').textContent = nu;
+  $('#rqAviso').hidden = !at.length; $('#rqAvisoN').textContent = nu ? nu+' nuevos' : ''; $('#rqAvisoL').innerHTML = at.slice(0,8).map(rqLi).join('');
+  $$('#rqList [data-rq], #rqAvisoL [data-rq]').forEach(li=>li.onclick=()=>openReq(li.dataset.rq));
+}
+/* Lo que está bajo el mínimo y todavía no se ha pedido en un requerimiento abierto. */
+function porPedir(){
+  const ya = new Map(); (DB[T.rq]?.rows||[]).filter(r=>RQ_ABIERTO.includes(r.Estado)).forEach(r=>parseDet(r.Detalle).forEach(l=>ya.set(String(l.c),(ya.get(String(l.c))||0)+num(l.q))));
+  return calcCompras().comprar.map(r=>({c:String(r.m.Codigo), m:r.m.Descripcion, q:r.comprar-(ya.get(String(r.m.Codigo))||0), et:r.et})).filter(l=>l.q>0);
+}
+function nuevoReq(ini){
+  let L = ini.map(l=>({...l})); const sh = document.createElement('div'); sh.className='sheet';
+  sh.innerHTML = `<div class="in"><h3>Requerimiento a Compras</h3>
+    <div class="addrow"><div class="f" style="margin:0"><label for="rqMat">Material</label><input id="rqMat" list="dlMat" placeholder="Busca por nombre o código" autocomplete="off"></div><div class="f" style="margin:0"><label for="rqCant">Cant.</label><input id="rqCant" type="number" inputmode="numeric" min="1" value="1"></div></div>
+    <div class="actions" style="margin:8px 0"><button class="btn ghost" data-a="add">Agregar material</button></div><div id="rqLines"></div>
+    <div class="f" style="margin-top:12px"><label for="rqObra">Obra (opcional)</label><input id="rqObra" list="dlObras" autocomplete="off"></div>
+    <div class="f"><label for="rqNota">Para cuándo se necesita y observaciones</label><textarea id="rqNota" rows="2"></textarea></div>
+    <div class="actions"><button class="btn ghost" data-a="x">Cancelar</button><button class="btn red" data-a="ok">Enviar a Compras</button></div></div>`;
+  document.body.appendChild(sh);
+  const pinta = () => { $('#rqLines').innerHTML = L.map((l,i)=>`<div class="line"><div><div style="font-weight:600;font-size:14px">${esc(l.m)}</div><div style="font-size:12px;color:var(--ink-3)"><span class="code">${esc(l.c)}</span> · en taller ${l.et}</div></div><div class="q"><input type="number" inputmode="numeric" min="1" value="${l.q}" data-n="${i}" aria-label="Cantidad"></div><button class="x" data-a="del" data-i="${i}" aria-label="Quitar">✕</button></div>`).join('') || '<div class="empty">Agrega al menos un material.</div>';
+    $$('#rqLines [data-n]').forEach(x=>x.onchange=()=>{ L[+x.dataset.n].q = Math.max(1, parseInt(x.value,10)||1); x.value = L[+x.dataset.n].q; }); }; pinta();
+  sh.onclick = async e => { const b=e.target, a=b.dataset.a; if (b===sh || a==='x'){ sh.remove(); return; }
+    if (a==='del'){ L.splice(+b.dataset.i,1); pinta(); }
+    if (a==='add'){ const m=pickMat($('#rqMat').value), q=parseInt($('#rqCant').value,10); if (!m || !(q>0)){ toast('Elige un material del catálogo y una cantidad.','bad'); return; } const x=L.find(l=>l.c===String(m.Codigo)); if (x) x.q+=q; else L.push({c:String(m.Codigo), m:m.Descripcion, q, et:enTaller(m)}); $('#rqMat').value=''; $('#rqCant').value=1; pinta(); }
+    if (a==='ok'){ if (!L.length){ toast('Agrega al menos un material.','bad'); return; } if (!can('requerir')){ toast('Tu rol no permite esta operación.','bad'); return; }
+      b.disabled = true; let tk = null, errTk = null;
+      if (Store!==DemoStore && correosCompras().length) try { tk = await GraphStore.tokenPara(['Mail.Send']); } catch(x){ errTk = x; }   // aquí, para que el navegador permita la ventana de autorización
+      const row = {Folio:newF('RC')+'-'+nuevaRef().slice(0,2), Fecha:toSerial(today()), Estado:'Enviado', Obra:up($('#rqObra').value), Solicito:quienSoy(), Correo:USER.email||'', Renglones:L.length, Unidades:L.reduce((s,l)=>s+l.q,0), Nota:$('#rqNota').value.trim(), Detalle:JSON.stringify(L), Aviso:'Pendiente'};
+      try { await Store.add(T.rq, [row]); } catch(x){ b.disabled=false; toast('No se guardó: '+x.message,'bad'); return; }
+      sh.remove(); let msg = '';
+      try { msg = await avisaCompras(row, tk, errTk); } catch(x){ msg = 'El correo no se pudo enviar ('+x.message+'). Ábrelo y toca «Reenviar correo».'; }
+      await reload(); show('compras'); $('#cpTabs [data-s=req]').click(); toast('Requerimiento guardado. '+msg, /no se pudo|no hay/i.test(msg)?'bad':'ok'); } };
+}
+async function avisaCompras(r, tk, errTk){
+  const para = correosCompras(); let aviso, msg;
+  if (Store===DemoStore){ aviso = 'Demostración'; msg = 'En demostración no se envía correo.'; }
+  else if (!para.length){ aviso = 'Sin correo de Compras'; msg = 'Compras lo verá en la app, pero no hay correo configurado.'; }
+  else { if (errTk) throw errTk;
+    const td = 'style="border:1px solid #d5dbe5;padding:6px"', L = parseDet(r.Detalle);
+    const html = `<div style="font-family:Arial;font-size:13px"><p>Se solicita a Compras surtir el siguiente material:</p><p><b>Folio:</b> ${esc(r.Folio)}<br><b>Fecha:</b> ${fmtD(toISO(r.Fecha))}<br><b>Solicita:</b> ${esc(r.Solicito)}${r.Obra?'<br><b>Obra:</b> '+esc(r.Obra):''}${r.Nota?'<br><b>Observaciones:</b> '+esc(r.Nota):''}</p><table style="border-collapse:collapse;font-size:13px"><tr><th ${td}>Código</th><th ${td}>Material</th><th ${td}>Cantidad</th><th ${td}>En taller</th></tr>${L.map(l=>`<tr><td ${td}>${esc(l.c)}</td><td ${td}>${esc(l.m)}</td><td ${td} align="right"><b>${num(l.q)}</b></td><td ${td} align="right">${num(l.et)}</td></tr>`).join('')}</table><p>Consulte y actualice el estado en la aplicación, módulo Herramientas, sección Compras.</p><p style="color:#777;font-size:11px">Correo automático · Grupo Aztlán · Herramientas</p></div>`;
+    await GraphStore.g('/me/sendMail', {method:'POST', headers:{Authorization:'Bearer '+(tk || await GraphStore.tokenPara(['Mail.Send']))}, body:JSON.stringify({message:{subject:`Requerimiento de compra ${r.Folio} · ${num(r.Renglones)} material(es)`, body:{contentType:'HTML', content:html}, toRecipients:para.map(a=>({emailAddress:{address:a}}))}, saveToSentItems:true})});
+    aviso = 'Correo enviado '+new Date().toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short'}); msg = 'Se envió el correo a Compras.'; }
+  try { DB[T.rq] = await Store.load(T.rq); const f = DB[T.rq].rows.find(x=>x.Folio===r.Folio); if (f) await Store.patch(T.rq, f, {Aviso:aviso}); } catch(e){}
+  return msg;
+}
+function openReq(folio){
+  const r = RQ().find(x=>x.Folio===folio); if (!r) return; const ab = RQ_ABIERTO.includes(r.Estado);
+  const sh = document.createElement('div'); sh.className='sheet';
+  sh.innerHTML = `<div class="in"><h3>${esc(r.Folio)} <span class="pill ${rqCls(r.Estado)}">${esc(r.Estado)}</span></h3>
+    <div class="kv"><b>Fecha</b><span>${fmtD(toISO(r.Fecha))}</span><b>Solicitó</b><span>${esc(r.Solicito)}</span>${r.Obra?`<b>Obra</b><span>${esc(r.Obra)}</span>`:''}${r.Nota?`<b>Nota</b><span>${esc(r.Nota)}</span>`:''}<b>Aviso</b><span>${esc(r.Aviso||'Pendiente')}</span>${r.Atendio?`<b>Atendió</b><span>${esc(r.Atendio)} · ${fmtD(toISO(r.FechaAtencion))}</span>`:''}${r.NotaCompras?`<b>Compras</b><span>${esc(r.NotaCompras)}</span>`:''}</div>
+    <table class="vtab"><thead><tr><th>Material</th><th>Cantidad</th></tr></thead><tbody>${parseDet(r.Detalle).map(l=>`<tr><td>${esc(l.m)}<div class="note">${esc(l.c)}</div></td><td>${num(l.q)}</td></tr>`).join('')}</tbody></table>
+    <div class="actions" style="flex-direction:column;margin-top:12px">${ab&&can('atender')?(r.Estado==='Enviado'?'<button class="btn pri" data-e="En proceso">Marcar en proceso</button>':'')+'<button class="btn" data-e="Surtido">Marcar surtido</button><button class="btn ghost" data-e="Rechazado">Rechazar</button>':''}${ab&&can('requerir')&&!/^Correo enviado/.test(r.Aviso||'')?'<button class="btn" data-a="mail">Reenviar correo</button>':''}<button class="btn ghost" data-a="x">Cerrar</button></div></div>`;
+  sh.onclick = async e => { const b=e.target; if (b===sh || b.dataset.a==='x'){ sh.remove(); return; }
+    if (b.dataset.a==='mail'){ b.disabled=true; try { const m = await avisaCompras(r); await reload(); sh.remove(); toast(m, /no hay/.test(m)?'bad':'ok'); } catch(x){ b.disabled=false; toast('El correo no se pudo enviar: '+x.message,'bad'); } }
+    if (b.dataset.e){ const est = b.dataset.e; formSheet(est+' · '+esc(r.Folio), [{k:'n', l: est==='Rechazado' ? 'Motivo del rechazo' : 'Comentario de Compras (opcional)', type:'textarea', v:r.NotaCompras||''}], async v => {
+      if (est==='Rechazado' && !v.n){ toast('Escribe el motivo.','bad'); return false; }
+      DB[T.rq] = await Store.load(T.rq); const f = DB[T.rq].rows.find(x=>x.Folio===folio); if (!f || !RQ_ABIERTO.includes(f.Estado)) throw new Error('el requerimiento ya fue cerrado por otra persona');
+      await Store.patch(T.rq, f, {Estado:est, Atendio:quienSoy(), FechaAtencion:toSerial(today()), NotaCompras:v.n}); sh.remove(); await reload(); toast(folio+': '+est+(est==='Surtido'?'. Recuerda sumar lo que llegó en Catálogo > Ajuste de stock.':''),'ok'); }); } };
+  document.body.appendChild(sh);
+}
+$('#btnReqNew').onclick = () => nuevoReq([]);
+$('#btnReqAuto').onclick = () => { const L = porPedir(); if (!L.length){ toast('Todo lo que falta ya está en un requerimiento abierto.','ok'); return; } nuevoReq(L); };
 
 /* ---------------- PDF ---------------- */
 async function sharePdf(doc, name){ return sharePdfBlob(doc.output('blob'), name); }
@@ -1900,16 +2195,19 @@ $('#btnPdfC').onclick=async()=>{
 
 /* ---------------- Navegación ---------------- */
 function show(v){
-  if (ME && ((v==='vale' && !(can('solicitar')||can('surtir')||can('retorno'))) || (v==='compras' && !can('compras')) || (v==='usuarios' && !can('usuarios')))) v='inicio';
+  if (ME && ((v==='vale' && !(can('solicitar')||can('surtir')||can('retorno'))) || (v==='compras' && !can('compras')) )) v='inicio';
+  if (ME && v==='usuarios' && !puedeUsuarios()) v = MOD==='mt' ? 'vinicio' : 'inicio';
   const MTV = ['vinicio','vunidades','vnuevo','vservicios','vreportes'], HERV = ['inicio','vale','vales','faltantes','compras','catalogo'];
   if (ME && HERV.includes(v) && !hasHer()) v = hasMt() ? (can('veh_ver')?'vinicio':'vnuevo') : 'noacc';
   if (ME && MTV.includes(v) && !hasMt()) v = 'inicio';
   if (ME && ['vinicio','vunidades','vservicios','vreportes'].includes(v) && !can('veh_ver')) v = 'vnuevo';
   ['setup','noacc','usuarios','menu','inicio','vale','vales','faltantes','compras','catalogo',...MTV].forEach(x=>$('#v-'+x).hidden = x!==v);
-  const isMt = MTV.includes(v), bare = ['setup','noacc','menu'].includes(v) || (v==='usuarios');
+  if (MTV.includes(v)) MOD='mt'; else if (HERV.includes(v)) MOD='her'; else if (v!=='usuarios') MOD='';
+  paintHdr();
+  const isMt = MOD==='mt', bare = !MOD;
   $('#nav').hidden = bare || isMt; $('#navMt').hidden = bare || !isMt; $('#btnSync').hidden = v==='setup' || v==='noacc';
   $$('#navMt button').forEach(b=>b.setAttribute('aria-selected', b.dataset.v===v));
-  if (isMt) renderMt(v); if (v==='menu') renderMenu();
+  if (MTV.includes(v)) renderMt(v); if (v==='menu') renderMenu();
   $$('#nav button').forEach(b=>b.setAttribute('aria-selected', b.dataset.v===v));
   if (v==='faltantes') renderFaltantes();
   if (v==='vales') renderVales();
@@ -1919,7 +2217,11 @@ function show(v){
 }
 $$('#nav button').forEach(b=>b.onclick=()=>{ if (b.dataset.v==='vale' && SURTIR) resetVale(); show(b.dataset.v); });
 $$('#navMt button').forEach(b=>b.onclick=()=>{ if (b.dataset.v==='vnuevo') rgReset(); show(b.dataset.v); });
-const goHome = () => { if (!ME) return; if (hasHer() && hasMt()) show('menu'); else show(hasHer()?'inicio':(can('veh_ver')?'vinicio':'vnuevo')); };
+const homeMod = m => m==='mt' ? (can('veh_ver')?'vinicio':'vnuevo') : 'inicio';
+const goHome = () => { if (!ME) return; if (hasHer() && hasMt()) show('menu'); else show(homeMod(hasHer()?'her':'mt')); };
+/* Vínculo directo a un módulo: index.html?modulo=herramientas o ?modulo=mantenimiento. Se conserva durante el inicio de sesión. */
+try { const q = new URLSearchParams(location.search).get('modulo'); if (q) sessionStorage.setItem('ga_modulo', /^mant/i.test(q) ? 'mt' : 'her'); } catch(e){}
+const goInicial = () => { let m=''; try { m = sessionStorage.getItem('ga_modulo')||''; sessionStorage.removeItem('ga_modulo'); } catch(e){} if (m && (m==='mt' ? hasMt() : hasHer())) show(homeMod(m)); else goHome(); };
 $('#btnHome').onclick = goHome; $('#btnHome').onkeydown = e => { if (e.key==='Enter') goHome(); };
 $('#tileHer').onclick = () => show('inicio'); $('#tileMt').onclick = () => show(can('veh_ver')?'vinicio':'vnuevo');
 $('#uBuscar').oninput=renderUsuarios; $('#uAdd').onclick=()=>editUsuario(null);
@@ -1929,23 +2231,25 @@ subtabs('#cpTabs','cp-'); subtabs('#ktTabs','kt-');
 $('#fObra').onchange=renderFaltantes; $('#fBuscar').oninput=renderFaltantes;
 $('#btnRet').onclick=()=>{ resetVale(); setTipo('Retorno'); $('#vObra').value=curObra().obra; show('vale'); $('#btnLoadPend').click(); };
 $('#mmAmb').onchange=renderMM; $('#mmBuscar').oninput=renderMM; $('#kBuscar').oninput=renderCatalogo;
-$('#btnSync').onclick=async()=>{ if(!DB[T.mov]) return; const n=await flushQueue(); await reload(); toast(n?n+' vale(s) pendientes enviados.':'Datos actualizados.','ok'); };
+$('#btnSync').onclick=async()=>{ if(!DB[T.mov]) return; const n=await flushQueue(); await reload(); if (QUEUE.some(j=>j.error)) verPendientes(); else toast(n?n+' vale(s) pendientes enviados.':QUEUE.length?QUEUE.length+' vale(s) siguen en espera de conexión.':'Datos actualizados.', QUEUE.length?'bad':'ok'); };
 $('#btnMenu').onclick=()=>{
   const s=document.createElement('div'); s.className='sheet';
-  s.innerHTML=`<div class="in"><h3>Configuración</h3><p class="note">${Store===DemoStore?'Modo demostración (datos de ejemplo en este equipo).':'Conectado como '+esc(USER.email)+' · '+esc(CFG.fileName||'')}</p><p class="note">Rol: <b>${esc(ME?ME.rol:'—')}</b>${ME&&ME.obras!=='TODAS'?' · '+esc(ME.obras.join(', ')):''} · Versión ${APP_VERSION}</p><div class="actions" style="flex-direction:column">${hasHer()&&hasMt()?'<button class="btn" data-a="home">Menú principal</button>':''}${can('usuarios')?'<button class="btn pri" data-a="usr">Usuarios y permisos</button>':''}<button class="btn" data-a="cat">Catálogo y stock</button>${Store===DemoStore?'<select id="demoRol" class="btn" style="text-align:center">'+Object.keys(ROL_HER).flatMap(h=>Object.keys(ROL_MT).map(m=>[h,m])).filter(([h,m])=>h!=='Sin acceso'||m!=='Sin acceso').map(([h,m])=>`<option value="${h} | ${m}" ${ME&&ME.rolHer===h&&ME.rolMt===m?'selected':''}>${esc(rolTxt(h,m))}</option>`).join('')+'</select>':''}<button class="btn" data-a="cfg">Cambiar conexión o archivo</button>${Store===DemoStore?'<button class="btn" data-a="reset">Reiniciar datos de ejemplo</button>':'<button class="btn" data-a="out">Cerrar sesión</button>'}<button class="btn ghost" data-a="x">Cerrar</button></div></div>`;
+  s.innerHTML=`<div class="in"><h3>${MOD?'Menú de '+MODN[MOD]:'Configuración'}</h3><p class="note">${Store===DemoStore?'Modo demostración (datos de ejemplo en este equipo).':'Conectado como '+esc(USER.email)+' · '+esc(CFG.fileName||'')}</p><p class="note">Rol: <b>${esc(!ME?'—':MOD==='her'?ME.rolHer:MOD==='mt'?ME.rolMt:ME.rol)}</b>${ME&&MOD!=='mt'&&ME.obras!=='TODAS'?' · '+esc(ME.obras.join(', ')):''} · Versión ${APP_VERSION}</p><div class="actions" style="flex-direction:column">${MOD&&puedeUsuarios()?`<button class="btn pri" data-a="usr">Usuarios de ${MODN[MOD]}</button>`:''}${MOD==='her'?'<button class="btn" data-a="cat">Catálogo y stock</button>':''}${MOD==='her'&&can('usuarios')?'<button class="btn" data-a="cco">Correo de Compras</button>':''}${QUEUE.length?`<button class="btn" data-a="pen">Vales por enviar (${QUEUE.length})</button>`:''}${hasHer()&&hasMt()&&MOD?`<button class="btn" data-a="mod">Cambiar a ${MODN[MOD==='mt'?'her':'mt']}</button>`:''}${Store===DemoStore?'<select id="demoRol" class="btn" style="text-align:center">'+Object.keys(ROL_HER).flatMap(h=>Object.keys(ROL_MT).map(m=>[h,m])).filter(([h,m])=>h!=='Sin acceso'||m!=='Sin acceso').map(([h,m])=>`<option value="${h} | ${m}" ${ME&&ME.rolHer===h&&ME.rolMt===m?'selected':''}>${esc(rolTxt(h,m))}</option>`).join('')+'</select>':''}<button class="btn" data-a="cfg">Cambiar conexión o archivo</button>${Store===DemoStore?'<button class="btn" data-a="reset">Reiniciar datos de ejemplo</button>':'<button class="btn" data-a="out">Cerrar sesión</button>'}<button class="btn ghost" data-a="x">Cerrar</button></div></div>`;
   s.onclick=async e=>{ const a=e.target.dataset.a; if(e.target===s||a==='x'){ s.remove(); return; }
-    if(a==='home'){ s.remove(); show('menu'); }
+    if(a==='mod'){ s.remove(); show(homeMod(MOD==='mt'?'her':'mt')); }
+    if(a==='pen'){ s.remove(); verPendientes(); }
+    if(a==='cco'){ s.remove(); editCorreoCompras(); }
     if(a==='usr'){ s.remove(); show('usuarios'); }
     if(a==='cat'){ s.remove(); show('catalogo'); }
     if(a==='cfg'){ s.remove(); ls.set('ga_mode',''); show('setup'); }
-    if(a==='reset'){ localStorage.removeItem(DemoStore.key); s.remove(); await reload(); toast('Datos de ejemplo reiniciados.','ok'); }
+    if(a==='reset'){ localStorage.removeItem(DemoStore.key); localStorage.removeItem('ga_queue_demo'); cargaCola(); s.remove(); await reload(); toast('Datos de ejemplo reiniciados.','ok'); }
     if(a==='out'){ ls.set('ga_mode',''); s.remove(); (EN_MARCO ? await msalApp.logoutPopup({account}) : await msalApp.logoutRedirect({account})); } };
   document.body.appendChild(s);
   const dr = s.querySelector('#demoRol'); if (dr) dr.onclick = e => e.stopPropagation(), dr.onchange = async()=>{ ls.set('ga_demo_rol', dr.value); s.remove(); await resolveMe(); renderAll(); resetVale(); goHome(); toast('Viendo la app como: '+dr.value,'ok'); };
 };
 
 /* ---------------- Arranque ---------------- */
-async function startDemo(){ Store=DemoStore; USER={name:'Usuario de prueba', email:''}; ls.set('ga_mode','demo'); await reload(); await resolveMe(); renderAll(); resetVale(); goHome(); }
+async function startDemo(){ Store=DemoStore; cargaCola(); USER={name:'Usuario de prueba', email:''}; ls.set('ga_mode','demo'); await reload(); await resolveMe(); renderAll(); resetVale(); goInicial(); }
 async function startGraph(gesto){
   if (!window.msal){ throw new Error('No cargó el inicio de sesión de Microsoft. Revisa la conexión.'); }
   msalApp = new msal.PublicClientApplication({ auth:{ clientId:CFG.clientId, authority:'https://login.microsoftonline.com/'+CFG.tenantId, redirectUri: location.origin+location.pathname }, cache:{ cacheLocation:'localStorage' } });
@@ -1960,14 +2264,14 @@ async function startGraph(gesto){
   }
   if (!account){ setStatus('Abriendo inicio de sesión de Microsoft…'); await msalApp.loginRedirect({scopes:SCOPES}); return; }
   msalApp.setActiveAccount(account);
-  Store = GraphStore;
+  Store = GraphStore; cargaCola();
   USER = { name: account.name||'', email: account.username||'' };
   if (!CFG.itemId || CFG.link !== CFG.resolvedLink){ setStatus('Abriendo el archivo de Excel…'); Object.assign(CFG, await GraphStore.resolve(CFG.link), {resolvedLink:CFG.link}); ls.set('ga_cfg', CFG); }
   setStatus('Revisando tablas…'); await GraphStore.ensureTables();
   ls.set('ga_mode','graph');
   await reload(); await resolveMe();
   if (!ME){ $('#naMail').textContent = USER.email; show('noacc'); setStatus('Sin permisos en la app','off'); return; }
-  renderAll(); await flushQueue(); resetVale(); goHome();
+  renderAll(); { const n = await flushQueue(); if (n) await reload(); } resetVale(); goInicial();
 }
 $('#btnDemo').onclick=startDemo;
 $('#naRetry').onclick=async()=>{ await reload(); await resolveMe(); if (ME){ renderAll(); resetVale(); goHome(); } else toast('Tu cuenta aún no tiene acceso.','bad'); };
