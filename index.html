@@ -506,7 +506,7 @@ body[data-mod=her] .top{border-top:4px solid var(--blue-2)}
    Control de Herramienta · Grupo Aztlán
    Base de datos: libro de Excel en OneDrive/SharePoint (Microsoft Graph)
    ========================================================= */
-const APP_VERSION = '3.2.0';
+const APP_VERSION = '3.2.1';
 /* Dentro de un marco (página de SharePoint, Teams, etc.) Microsoft no permite el inicio de sesión por redirección: se usa ventana emergente. */
 const EN_MARCO = (() => { try { return window.self !== window.top; } catch(e){ return true; } })();
 const LINK_NUEVA = () => `<a href="${esc(location.href.split('#')[0])}" target="_blank" rel="noopener">Abrir la app en una ventana nueva</a>`;
@@ -591,7 +591,7 @@ const rolMtDe = r => { const m = String(r?.RolMant||'').trim(); if (ROL_MT[m]) r
 const rolTxt = (h, m) => [h!=='Sin acceso' ? 'Herramientas: '+h : '', m!=='Sin acceso' ? 'Mantenimiento: '+m : ''].filter(Boolean).join(' · ') || 'Sin acceso';
 const WRITE = { HER_Usuarios:['usuarios'], VEH_Usuarios:['veh_usuarios'], HER_Requerimientos:['requerir','atender'], HER_Config:['usuarios'], HER_Materiales:['inventario'], HER_AjustesStock:['inventario'], HER_MinMax:['inventario'], HER_Obras:['inventario'], HER_Movimientos:['surtir','retorno'], HER_Vales:['solicitar','surtir','retorno','cancelar'], HER_Evidencias:['solicitar','surtir','retorno'], VEH_Unidades:['veh_admin','veh_reg','veh_rep','veh_comb'], VEH_Servicios:['veh_reg','veh_rep'], VEH_Gastos:['veh_reg','veh_comb'], VEH_Planes:['veh_admin'], VEH_Seguros:['veh_admin','veh_reg'] };
 let ME = null, BOOT = false;
-/* «reportes» no viene del rol: lo da la marca Gerencial del usuario, también para administradores. */
+/* «reportes»: lo tiene el Administrador de Herramientas por su cargo; los demás roles necesitan la marca Gerencial. */
 const can = c => c==='reportes' ? !!(ME && ME.ger && ME.rolHer!=='Sin acceso') : !!(ME && ((ROL_HER[ME.rolHer]||ROL_HER['Sin acceso']).caps.includes(c) || (ROL_MT[ME.rolMt]||ROL_MT['Sin acceso']).caps.includes(c)));
 function checkWrite(name){ if (BOOT) return; const need = WRITE[name]; if (need && !need.some(can)) throw definitivo('Tu rol ('+(ME?ME.rol:'sin acceso')+') no permite esta operación.'); }
 /* Error que no se resuelve reintentando (permiso, conflicto, existencia). Los demás se consideran de conexión y se reintentan. */
@@ -619,7 +619,7 @@ async function resolveMe(){
   const rh = r && activo(r) ? rolHerDe(r) : SIN, rm = m ? (activo(m) ? rolMtFila(m) : SIN) : mtHeredado(r);
   if (rh!==SIN || rm!==SIN) ME = {correo:mail, nombre:r?.Nombre||m?.Nombre||USER.name, rolHer:rh, rolMt:rm, rol:rolTxt(rh,rm), obras:obrasDe(r?.Obras), row:r};
   if (isAdminMail(mail)) ME = {...(ME||{correo:mail, nombre:USER.name}), rolHer:'Administrador', rolMt:'Administrador', rol:rolTxt('Administrador','Administrador'), obras:'TODAS'};
-  if (ME) ME.ger = !!(r && activo(r) && esGer(r));
+  if (ME) ME.ger = ME.rolHer==='Administrador' || !!(r && activo(r) && esGer(r));
   return ME;
 }
 function applyPerms(){
@@ -649,7 +649,7 @@ function paintHdr(){
 /* ----- Usuarios: una lista por módulo ----- */
 const puedeUsuarios = () => MOD==='mt' ? can('veh_usuarios') : can('usuarios');
 function usuariosMod(){
-  if (MOD!=='mt') return (DB[T.us]?.rows||[]).filter(r=>rolHerDe(r)!==SIN).map(r=>({correo:r.Correo, nombre:r.Nombre, rol:rolHerDe(r), act:activo(r), ger:esGer(r), obras:obrasDe(r.Obras)}));
+  if (MOD!=='mt') return (DB[T.us]?.rows||[]).filter(r=>rolHerDe(r)!==SIN).map(r=>({correo:r.Correo, nombre:r.Nombre, rol:rolHerDe(r), act:activo(r), marca:esGer(r), ger:esGer(r) || rolHerDe(r)==='Administrador', obras:obrasDe(r.Obras)}));
   const propios = (DB[T.um]?.rows||[]).map(r=>({correo:r.Correo, nombre:r.Nombre, rol:rolMtFila(r), act:activo(r)}));
   const here = (DB[T.us]?.rows||[]).filter(r=>!porCorreo(T.um, r.Correo) && mtHeredado(r)!==SIN).map(r=>({correo:r.Correo, nombre:r.Nombre, rol:mtHeredado(r), act:true, heredado:true}));
   return [...propios, ...here];
@@ -676,11 +676,13 @@ function editUsuario(correo){
     <div class="f"><label for="uNom">Nombre</label><input id="uNom" autocomplete="off" value="${esc(x?x.nombre:'')}"></div>
     <div class="f"><label for="uRol">Rol en ${MODN[MOD]}</label><select id="uRol">${roles.map(k=>`<option ${ini===k?'selected':''}>${k}</option>`).join('')}</select><p class="hint" id="uRolDesc" style="margin:6px 0 0"></p></div>
     ${mt?'':`<div class="f"><label>Obras y talleres que puede ver y solicitar</label><label style="display:flex;gap:8px;align-items:center;font-weight:600;margin:4px 0 8px"><input type="checkbox" id="uTodas" ${ob==='TODAS'?'checked':''}> Todas</label><div id="uObras" style="max-height:180px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px ${ob==='TODAS'?';opacity:.45;pointer-events:none':''}">${todas.map(o=>`<label style="display:flex;gap:8px;align-items:center;padding:4px 0;font-size:13.5px"><input type="checkbox" value="${esc(o)}" ${ob!=='TODAS'&&ob.includes(o)?'checked':''}> ${esc(o)}</label>`).join('')}</div></div>`}
-    ${mt?'':`<label style="display:flex;gap:8px;align-items:center;font-weight:600;margin:4px 0 10px"><input type="checkbox" id="uGer" ${x&&x.ger?'checked':''}> Usuario gerencial (ve y descarga el tablero de consumo)</label>`}
+    ${mt?'':`<label style="display:flex;gap:8px;align-items:center;font-weight:600;margin:4px 0 10px"><input type="checkbox" id="uGer"> <span>Usuario gerencial (ve y descarga el tablero de consumo)<span class="hint" id="uGerN" style="display:block;font-weight:400" hidden>Incluido en el rol Administrador.</span></span></label>`}
     <label style="display:flex;gap:8px;align-items:center;font-weight:600;margin:4px 0 14px"><input type="checkbox" id="uAct" ${!x||x.act?'checked':''}> Activo (puede entrar a ${MODN[MOD]})</label>
     <div class="actions"><button class="btn ghost" data-a="x">Cancelar</button><button class="btn pri" data-a="ok">Guardar</button></div></div>`;
   document.body.appendChild(sh);
-  const desc = () => { $('#uRolDesc').textContent = D[$('#uRol').value].desc; }; desc(); $('#uRol').onchange = desc;
+  let marca = !!(x && x.marca);   // la marca propia se conserva aunque el rol Administrador ya incluya el tablero
+  const desc = () => { $('#uRolDesc').textContent = D[$('#uRol').value].desc; if (mt) return; const adm = $('#uRol').value==='Administrador', g = $('#uGer'); g.checked = adm || marca; g.disabled = adm; $('#uGerN').hidden = !adm; };
+  desc(); $('#uRol').onchange = desc; if (!mt) $('#uGer').onchange = () => { marca = $('#uGer').checked; };
   if (!mt) $('#uTodas').onchange = () => { const o=$('#uObras'); o.style.opacity=$('#uTodas').checked?'.45':''; o.style.pointerEvents=$('#uTodas').checked?'none':''; };
   sh.onclick = async e => { const a=e.target.dataset.a; if (e.target===sh || a==='x'){ sh.remove(); return; } if (a!=='ok') return;
     const mail = $('#uMail').value.trim().toLowerCase(), nom = up($('#uNom').value), rol = $('#uRol').value, act = $('#uAct').checked;
@@ -701,8 +703,8 @@ function editUsuario(correo){
         // El acceso heredado a Mantenimiento se copia a su propia lista antes de cambiar el de Herramientas.
         const her = porCorreo(T.um, mail) ? null : mtHeredado(fila);
         if (her && her!==SIN){ BOOT = true; try { await Store.add(T.um, [{Correo:mail, Nombre:nom, Rol:her, Activo:'Sí', Alta:toSerial(today()), ModificadoPor:'Separación de módulos · '+quien}]); } finally { BOOT = false; } DB[T.um] = await Store.load(T.um); }
-        obj = {...obj, Obras:obs, Gerencial: $('#uGer').checked ? 'Sí' : 'No'};
-        if ($('#uGer').checked && !DB[T.us].headers.includes('Gerencial')) throw new Error('falta la columna Gerencial en la tabla HER_Usuarios');
+        obj = {...obj, Obras:obs, Gerencial: marca ? 'Sí' : 'No'};
+        if (marca && !DB[T.us].headers.includes('Gerencial')) throw new Error('falta la columna Gerencial en la tabla HER_Usuarios');
         if (her!==null) obj.RolMant = her==='Administrador' ? 'Mantenimiento' : her;
       }
       if (fila) await Store.patch(tabla, fila, obj); else await Store.add(tabla, [{Correo:mail, ...obj, Alta:toSerial(today())}]);
