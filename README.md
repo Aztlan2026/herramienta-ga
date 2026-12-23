@@ -7,6 +7,11 @@ Aplicación móvil con dos módulos independientes. Inicio de sesión con Micros
 
 Cada módulo tiene su menú y su lista de usuarios (`HER_Usuarios` y `VEH_Usuarios`). Vínculos directos: `index.html?modulo=herramientas` e `index.html?modulo=mantenimiento`.
 
+## Versión 3.2.0
+- Tablero de consumo en Herramientas: por mes, obra, artículo y, cuando haya dos años de registros, comparativo anual. Se descarga en PDF y Excel.
+- Solo lo ven los usuarios marcados como «gerencial» en Usuarios de Herramientas, incluidos los administradores (columna `Gerencial` de `HER_Usuarios`, se crea al primer acceso).
+- Consumo = salidas a obra − retornos a taller. No incluye el material libre de los vales.
+
 ## Versión 3.1.0
 - El vale se divide en Consumibles, Herramientas y Material al capturarlo, consultarlo e imprimirlo.
 - Material es texto libre: queda en el vale, sin existencias ni movimientos de stock.
