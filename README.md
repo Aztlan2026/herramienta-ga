@@ -7,6 +7,9 @@ Aplicación móvil con dos módulos independientes. Inicio de sesión con Micros
 
 Cada módulo tiene su menú y su lista de usuarios (`HER_Usuarios` y `VEH_Usuarios`). Vínculos directos: `index.html?modulo=herramientas` e `index.html?modulo=mantenimiento`.
 
+## Versión 3.4.0
+- Tablero de consumo: gráfico de pastel con el porcentaje de cada consumible (7 principales y «Otros»), en pantalla, PDF y Excel. Se calcula sobre unidades consumidas; no incluye artículos con consumo neto negativo.
+
 ## Versión 3.3.0
 - Mantenimiento: una cuenta compartida puede tener subusuarios, cada uno con contraseña y rol propios (Usuarios de Mantenimiento > cuenta > Subusuarios). Los administradores entran sin subusuario.
 - Contraseña temporal de un solo uso visible, cambio obligatorio en el primer acceso, espera tras 5 intentos y cierre a los 10 minutos sin uso.
